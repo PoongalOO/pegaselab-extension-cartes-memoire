@@ -2,6 +2,7 @@ import type { Projet } from '@pegase/extension-sdk';
 import { bouton, el, focaliser, icone, noeuds } from '../commun/dom.js';
 import { date, demarrer, expliquer, p, principal } from '../commun/pegase.js';
 import { etatPublication } from '../commun/publication.js';
+import { demonstrations as demonstrationsDisponibles } from '../demo/paquets.js';
 import {
   copierPaquet,
   LIMITES,
@@ -98,7 +99,10 @@ function afficher(): void {
           'div',
           { class: 'vide' },
           icone('cartes'),
-          el('p', { texte: "Aucun paquet pour l'instant. Créez le premier avec « Nouveau paquet »." }),
+          el('p', {
+            texte:
+              "Aucun paquet pour l'instant. Créez le premier avec « Nouveau paquet », ou partez d'un paquet de démonstration.",
+          }),
         )
       : el(
           'div',
@@ -199,6 +203,51 @@ boutonNouveau.setAttribute('aria-expanded', 'false');
 boutonNouveau.setAttribute('aria-controls', 'creation');
 creation.id = 'creation';
 
+/* Paquets de démonstration (contenu original livré avec l'extension) : une copie est créée puis ouverte */
+
+const demonstrations = el(
+  'div',
+  { id: 'demonstrations', class: 'demonstrations', hidden: true },
+  el('h2', { texte: 'Paquets de démonstration' }),
+  el('p', {
+    class: 'discret',
+    texte: 'Une copie du paquet est créée dans vos paquets : modifiez-la, publiez-la, ou inspirez-vous-en.',
+  }),
+  el(
+    'ul',
+    {},
+    ...demonstrationsDisponibles().map((d) =>
+      el(
+        'li',
+        {},
+        bouton(`Créer « ${d.titre} »`, () => void creerDemonstration(d.titre, d.contenu)),
+        ' ',
+        el('span', { class: 'discret', texte: d.description }),
+      ),
+    ),
+  ),
+);
+let creationDemonstration = false;
+async function creerDemonstration(titreDemo: string, contenu: Paquet): Promise<void> {
+  if (creationDemonstration) return;
+  creationDemonstration = true;
+  try {
+    const projet = await p.projets.creer<Paquet>({ titre: titreDemo, contenu });
+    p.naviguer('edition', projet.id);
+  } catch (erreur) {
+    annoncer(expliquer(erreur), true);
+  } finally {
+    creationDemonstration = false;
+  }
+}
+const boutonDemonstrations = bouton('Paquets de démonstration', () => {
+  demonstrations.hidden = !demonstrations.hidden;
+  boutonDemonstrations.setAttribute('aria-expanded', String(!demonstrations.hidden));
+  if (!demonstrations.hidden) focaliser(demonstrations.querySelector<HTMLElement>('button'));
+});
+boutonDemonstrations.setAttribute('aria-expanded', 'false');
+boutonDemonstrations.setAttribute('aria-controls', 'demonstrations');
+
 principal().replaceChildren(
   el(
     'div',
@@ -210,8 +259,9 @@ principal().replaceChildren(
       texte:
         'Créez des paquets de cartes de révision : une question au recto, la réponse au verso. Une fois publié, le paquet se révise dans le lecteur de Pégase et dans PégaseLab, même sans réseau : une carte ratée revient vite, une carte sue revient de plus en plus rarement.',
     }),
-    el('div', { class: 'actions barre' }, boutonNouveau),
+    el('div', { class: 'actions barre' }, boutonNouveau, boutonDemonstrations),
     creation,
+    demonstrations,
     statut,
     el('h2', { texte: 'Vos paquets' }),
     resultats,

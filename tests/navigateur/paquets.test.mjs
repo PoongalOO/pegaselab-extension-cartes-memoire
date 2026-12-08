@@ -126,3 +126,26 @@ test('sur téléphone : pas de défilement horizontal de la page, aucune violati
   assert.deepEqual(erreurs, []);
   await onglet.close();
 });
+
+test('paquets de démonstration : liste dépliée au clavier, copie créée puis ouverte dans l’éditeur', async () => {
+  const { onglet, cadre, erreurs, core } = await ouvrir(navigateur);
+  const bouton = cadre.getByRole('button', { name: 'Paquets de démonstration' });
+  await bouton.focus();
+  await onglet.keyboard.press('Enter');
+  assert.equal(await bouton.getAttribute('aria-expanded'), 'true');
+  await cadre.getByRole('heading', { name: 'Paquets de démonstration' }).waitFor();
+  assert.deepEqual(await cadre.locator('#demonstrations li button').allInnerTexts(), [
+    'Créer « Capitales européennes »',
+    'Créer « Vocabulaire d’anglais »',
+    'Créer « Prendre en main Cartes mémoire »',
+  ]);
+  await sansViolation(onglet);
+  await cadre.getByRole('button', { name: 'Créer « Vocabulaire d’anglais »' }).click();
+  await cadre.locator('#onglet-cartes', { hasText: 'Cartes (18)' }).waitFor();
+  const etat = await core();
+  assert.equal(etat.projets[0].titre, 'Vocabulaire d’anglais');
+  assert.equal(etat.projets[0].contenu.reglages.type, 'saisie');
+  assert.deepEqual(etat.navigations.at(-1), { page: 'edition', parametre: etat.projets[0].id });
+  assert.deepEqual(erreurs, []);
+  await onglet.close();
+});

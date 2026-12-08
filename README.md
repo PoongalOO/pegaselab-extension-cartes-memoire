@@ -8,42 +8,37 @@ L'auteur rédige ou importe ses cartes, règle la façon de réviser, puis publi
 des QR codes comme les autres parcours de PégaseLab. Les résultats des élèves remontent à l'auteur, qui voit les cartes
 qui résistent.
 
-Le concept, les décisions et le plan de travail sont décrits dans [docs/concept-et-plan.md](docs/concept-et-plan.md),
-le format du contenu dans [docs/format-v1.md](docs/format-v1.md).
+**Pour les auteurs** : [guide de l'auteur](docs/guide-auteur.md). **Accessibilité** : [recette RGAA et
+déclaration](docs/accessibilite.md). Le concept, les décisions et le plan de travail sont dans
+[docs/concept-et-plan.md](docs/concept-et-plan.md) ; le format du contenu dans [docs/format-v1.md](docs/format-v1.md),
+le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.md](docs/editeur.md).
+
+## Fonctions
+
+- **Mes paquets** : créer, lister (cartes, état de publication), copier, supprimer ; trois **paquets de
+  démonstration** au contenu original (capitales européennes, vocabulaire d'anglais, prise en main pour les
+  formateurs).
+- **Éditeur** : saisie rapide des cartes au clavier, fiche d'une carte (thème, type classique, à saisir ou à choix,
+  texte mis en forme, image avec texte alternatif, son avec transcription, réponses acceptées, mauvaises réponses,
+  pour aller plus loin), thèmes, import d'un tableau collé ou d'un fichier CSV avec aperçu, export CSV, réglages de
+  révision, enregistrement automatique, aperçu comme un élève.
+- **Proposer avec l'IA** (facultatif) : cartes proposées à partir d'un texte de cours par l'IA réglée dans Mon compte,
+  relues, corrigées et cochées par l'auteur avant d'entrer dans le paquet.
+- **Vérifier et publier** : vérifications menant à leur carte, publication (code `ext-…`, QR codes, nouvelle version
+  avec le même code), catalogue public, intégration web, retrait.
+- **Joueur** (élèves, sans compte, sur téléphone, même sans réseau) : Réviser (boîtes de Leitner, cartes ratées qui
+  reviennent dans la séance), Découvrir, Défi ; au clavier (Espace, touches 1, 2, 3) ; bilan avec les boîtes et les
+  cartes à revoir ; progression gardée sur l'appareil, par pseudo.
+- **Résultats** pour l'auteur : séances, élèves, cartes qui résistent, boîtes des élèves, défis ; sans classement.
 
 ## État
 
-Version 0.5.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3), **éditeur** (lot 4), **publication et
-résultats** (lot 5), **aide de l'IA** (lot 6).
-
-- page « Mes paquets » : créer un paquet, lister, copier, supprimer ;
-- format v1 du contenu, sa normalisation et ses vérifications ;
-- **moteur de révision** (lot 2, sans DOM, [docs/moteur.md](docs/moteur.md)) : modes Découvrir, Réviser et Défi,
-  boîtes de Leitner, cartes ratées qui reviennent dans la séance, cartes à saisir et à choix, bilan, résultat pour le
-  Core et état gardé sur l'appareil ;
-- **joueur** (lot 3) : accueil (consigne, pseudo, thème, mode, cartes à revoir aujourd'hui), cartes au clavier
-  (Espace pour retourner, touches 1, 2 et 3 pour s'évaluer, réponse saisie, choix parmi quatre propositions), texte mis
-  en forme, images et sons, « pour aller plus loin », chronomètre du défi désactivable, bilan avec les boîtes et les
-  cartes à revoir ; progression gardée sur l'appareil par pseudo (`joueur.etat`), « Tout recommencer » ; résultat de
-  chaque séance envoyé à l'auteur (gardé hors ligne puis envoyé au retour du réseau).
-
-- **éditeur** (lot 4, [docs/editeur.md](docs/editeur.md)) : saisie rapide des cartes au clavier, liste (recherche,
-  ordre, suppression avec annulation), fiche d'une carte (types, images, sons, réponses acceptées, mauvaises réponses,
-  pour aller plus loin), thèmes, import d'un tableau collé ou d'un fichier CSV avec aperçu, export CSV, réglages de
-  révision, vérifications avant publication, enregistrement automatique, aperçu comme un élève.
-
-- **publication et résultats** (lot 5) : « Vérifier et publier » (code, QR codes, nouvelle version, catalogue public,
-  intégration web, retrait) ; page Résultats de l'auteur (cartes qui résistent, boîtes des élèves, défis, séances).
-
-- **aide de l'IA** (lot 6) : « Proposer avec l'IA » propose des cartes à partir d'un texte de cours, avec l'IA réglée
-  dans Mon compte (permission facultative `ia:completer`) ; l'auteur les relit, les corrige et les coche avant de les
-  ajouter.
-
-La recette d'accessibilité et la diffusion suivent (lot 7).
+Version 1.0.0 : les sept lots du [plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
+([grille à remplir](docs/accessibilite.md)) et la proposition au Store de PégaseLab.
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
-portail/tests/navigateur/essai.sh cartes-memoire` (joueur en ligne, lecteur web réseau coupé, progression retrouvée
-deux jours plus tard, PégaseLab s'il est compilé ; le paquet d'essai est construit dans l'éditeur).
+portail/tests/navigateur/essai.sh cartes-memoire` (paquet construit et publié dans l'éditeur, joueur en ligne, lecteur
+web réseau coupé, progression retrouvée deux jours plus tard, PégaseLab s'il est compilé, page Résultats).
 
 ## Pages
 
@@ -61,6 +56,36 @@ deux jours plus tard, PégaseLab s'il est compilé ; le paquet d'essai est const
   (`joueur.etat`, SDK 0.12.0).
 - Permissions : projets, `fichiers:deposer`, `fichiers:medias`, `parcours:publier`, `stockage:prive` ;
   `ia:completer` et `resultats:lire` facultatives.
+
+## Permissions demandées
+
+| Permission | Pourquoi |
+|---|---|
+| `projets:lire`, `projets:creer`, `projets:modifier`, `projets:supprimer` | lister, créer (dont copie, démonstration, import), enregistrer et supprimer les paquets de l'auteur |
+| `fichiers:deposer` | images des cartes |
+| `fichiers:medias` | sons des cartes |
+| `parcours:publier` | publier le paquet (code, QR codes), le proposer au catalogue public, l'intégrer dans d'autres sites, le retirer |
+| `stockage:prive` | préférences de l'éditeur de chaque personne |
+| `ia:completer` (facultative) | proposer des cartes à partir d'un texte de cours avec l'IA réglée dans Mon compte |
+| `resultats:lire` (facultative) | page Résultats de l'auteur |
+
+L'extension fonctionne sans ses permissions facultatives : la vue de l'IA reste cachée, la page Résultats explique
+comment obtenir la permission.
+
+## Données enregistrées
+
+- **Paquets** (projets Pégase de l'auteur) : textes des cartes, thèmes, réglages ; **fichiers** déposés par l'auteur
+  (images, sons) dans son espace.
+- **Résultats des séances**, envoyés à l'auteur : pseudo facultatif (40 caractères, aucune autre donnée sur l'élève),
+  mode, durée, score, et pour chaque carte vue : passages, sue du premier coup ou non, boîte. Aucun classement.
+- **Progression de l'élève** : gardée **sur son appareil** seulement (stockage du joueur de Pégase, 64 Kio par paquet
+  et par pseudo), jamais envoyée au site ; l'élève l'efface avec « Tout recommencer ».
+- **IA** : le texte de cours collé par l'auteur est envoyé au fournisseur d'IA qu'il a réglé dans Mon compte, par
+  Pégase (l'extension ne voit pas la clé) ; l'auteur en est averti dans la vue.
+
+## Contact
+
+Questions, défauts, défauts d'accessibilité : https://github.com/PoongalOO/pegaselab-extension-cartes-memoire/issues
 
 ## Développement
 
