@@ -1,9 +1,11 @@
 import type { Projet } from '@pegase/extension-sdk';
-import { bouton, el, focaliser, icone, noeuds } from '../commun/dom.js';
+import { accentLisible } from '../commun/couleur.js';
+import { bouton, cache, el, focaliser, icone } from '../commun/dom.js';
 import { date, demarrer, expliquer, p, principal } from '../commun/pegase.js';
 import { etatPublication } from '../commun/publication.js';
 import { demonstrations as demonstrationsDisponibles } from '../demo/paquets.js';
 import {
+  COULEUR_DEFAUT,
   copierPaquet,
   LIMITES,
   normaliser,
@@ -14,8 +16,10 @@ import {
 } from '../format/index.js';
 
 /**
- * Mes paquets (carte « Cartes mémoire » du tableau de bord) : création d'un paquet, liste en tableau (cartes, date, état
- * de publication), copie et suppression. La suppression est confirmée par la page hôte du Core.
+ * Mes paquets (carte « Cartes mémoire » du tableau de bord), comme « Mes parcours » du jeu de piste : création d'un
+ * paquet, paquets de démonstration, recherche par titre, vue cartes ou vue liste (préférence gardée), état de
+ * publication et du catalogue, actions (modifier, résultats, copier, supprimer). La suppression est confirmée par la
+ * page hôte du Core.
  */
 await demarrer();
 p.titre('Cartes mémoire : mes paquets');
@@ -64,35 +68,164 @@ async function supprimer(projet: Projet<Paquet>): Promise<void> {
   }
 }
 
-function ligne(projet: Projet<Paquet>): HTMLTableRowElement {
-  const ouvrir = el('button', { type: 'button', class: 'lien', texte: projet.titre || 'Paquet sans titre' });
-  ouvrir.addEventListener('click', () => p.naviguer('edition', projet.id));
-  const etat = etatPublication(projet.publication, projet.modifie);
+/* Liste : vue cartes (grille) ou vue liste (fil de pastilles reliées), recherche par titre, comme « Mes parcours » du
+   jeu de piste */
+
+type Vue = 'cartes' | 'liste';
+let vue: Vue = 'cartes';
+let recherche = '';
+
+/** Préférence de l'auteur, gardée dans son stockage privé (cartes si le stockage ne répond pas) */
+async function lireVue(): Promise<Vue> {
+  try {
+    const { documents } = await p.stockage.collection<{ vue?: Vue }>('preferences').lister();
+    return documents.find((d) => d.cle === 'paquets')?.valeur.vue === 'liste' ? 'liste' : 'cartes';
+  } catch {
+    return 'cartes';
+  }
+}
+function ecrireVue(valeur: Vue): void {
+  p.stockage
+    .collection<{ vue: Vue }>('preferences')
+    .ecrire('paquets', { vue: valeur })
+    .catch(() => undefined);
+}
+
+/** Texte comparé sans casse ni accents */
+const simplifier = (texte: string): string => texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Couverture aux couleurs du paquet, décorative : le titre suit */
+function couverture(contenu: Paquet, cartes: number, classe: string): HTMLElement {
+  const cadre = el(
+    'div',
+    { class: classe, 'aria-hidden': 'true' },
+    icone('cartes'),
+    classe === 'couverture'
+      ? el('span', { class: 'nombre-couverture', texte: `${cartes} carte${cartes > 1 ? 's' : ''}` })
+      : null,
+  );
+  cadre.style.setProperty('--couleur-paquet', accentLisible(contenu.reglages.couleur, COULEUR_DEFAUT));
+  return cadre;
+}
+
+function actions(projet: Projet<Paquet>): HTMLElement {
+  const titrePaquet = projet.titre || 'Paquet sans titre';
+  const action = (texte: string, nom: string, faire: () => void, classe = ''): HTMLButtonElement => {
+    const b = el(
+      'button',
+      { type: 'button', class: `action ${classe}`.trim(), title: texte },
+      icone(nom),
+      cache(`${texte} « ${titrePaquet} »`),
+    );
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      faire();
+    });
+    return b;
+  };
   return el(
-    'tr',
-    {},
-    el('th', { scope: 'row' }, ouvrir),
-    el('td', { texte: String(resume(normaliser(projet.contenu)).cartes) }),
-    el('td', { texte: date(projet.modifie) }),
-    el('td', {}, etat.libelle, ...noeuds(etat.detail && el('span', { class: 'discret detail', texte: etat.detail }))),
-    el(
-      'td',
-      {},
-      el(
-        'div',
-        { class: 'actions' },
-        bouton('Copier', () => void copier(projet), { icone: 'copier', precision: `« ${projet.titre} »` }),
-        bouton('Supprimer', () => void supprimer(projet), {
-          classe: 'danger',
-          icone: 'supprimer',
-          precision: `« ${projet.titre} »`,
-        }),
-      ),
-    ),
+    'div',
+    { class: 'actions-paquet' },
+    action('Modifier', 'modifier', () => p.naviguer('edition', projet.id)),
+    projet.publication ? action('Résultats', 'resultats', () => p.naviguer('resultats', projet.id)) : null,
+    action('Copier', 'copier', () => void copier(projet)),
+    action('Supprimer', 'supprimer', () => void supprimer(projet), 'danger'),
   );
 }
 
+/** Carte ou ligne d'un paquet : même contenu, présenté par la vue */
+function element(projet: Projet<Paquet>): HTMLLIElement {
+  const contenu = normaliser(projet.contenu);
+  const titrePaquet = projet.titre || 'Paquet sans titre';
+  const ouvrir = el('button', { type: 'button', class: 'lien nom-paquet', texte: titrePaquet });
+  ouvrir.addEventListener('click', () => p.naviguer('edition', projet.id));
+  const pub = projet.publication;
+  const enLigne = Boolean(pub && !pub.retrait);
+  const etat = etatPublication(pub, projet.modifie);
+  const { cartes, themes } = resume(contenu);
+  const pastilles = el(
+    'div',
+    { class: 'pastilles-etat' },
+    el('span', {
+      class: `pastille-etat ${pub ? (enLigne ? 'publie' : 'retire') : 'brouillon'}`,
+      texte: pub ? (enLigne ? 'Publié' : 'Retiré') : 'Brouillon',
+    }),
+    enLigne && pub?.au_catalogue
+      ? el('span', { class: 'pastille-etat pastille-catalogue', texte: 'Au catalogue' })
+      : null,
+  );
+  const ligne = el(
+    'li',
+    { class: 'paquet' },
+    couverture(contenu, cartes, vue === 'cartes' ? 'couverture' : 'pastille'),
+    el(
+      'div',
+      { class: 'corps-paquet' },
+      pub ? el('p', { class: 'code-paquet', texte: `${pub.code} · v${pub.version}` }) : null,
+      el('h3', { class: 'titre-paquet' }, ouvrir),
+      el('p', {
+        class: 'meta-paquet',
+        texte: `${cartes} carte${cartes > 1 ? 's' : ''}${themes ? ` · ${themes} thème${themes > 1 ? 's' : ''}` : ''} · modifié le ${date(projet.modifie)}`,
+      }),
+      enLigne && etat.detail === 'modifié depuis : à republier'
+        ? el('p', { class: 'etat-paquet', texte: 'Modifié depuis la publication : à republier' })
+        : null,
+      vue === 'liste' ? pastilles : null,
+    ),
+    vue === 'cartes' ? pastilles : null,
+    actions(projet),
+  );
+  // souris : toute la carte ouvre le paquet ; clavier : le titre, qui est un bouton
+  ligne.addEventListener('click', (ev) => {
+    if (!(ev.target as HTMLElement).closest('button')) p.naviguer('edition', projet.id);
+  });
+  return ligne;
+}
+
+const champRecherche = el('input', {
+  id: 'recherche-paquets',
+  type: 'search',
+  autocomplete: 'off',
+  placeholder: 'Titre du paquet',
+});
+champRecherche.addEventListener('input', () => {
+  recherche = champRecherche.value;
+  afficher();
+});
+const boutonsVue = (['cartes', 'liste'] as Vue[]).map((v) => {
+  const b = el(
+    'button',
+    { type: 'button', class: 'bouton-vue' },
+    icone(v === 'cartes' ? 'grille' : 'liste'),
+    v === 'cartes' ? 'Cartes' : 'Liste',
+  );
+  b.addEventListener('click', () => {
+    if (vue === v) return;
+    vue = v;
+    ecrireVue(v);
+    afficher();
+  });
+  return b;
+});
+const barrePaquets = el(
+  'div',
+  { class: 'barre-paquets' },
+  el(
+    'div',
+    { class: 'recherche-paquets' },
+    el('label', { for: 'recherche-paquets' }, icone('rechercher'), 'Rechercher'),
+    champRecherche,
+  ),
+  el('div', { class: 'vues', role: 'group', 'aria-label': 'Affichage des paquets' }, ...boutonsVue),
+);
+const titreListe = el('h2', { id: 'titre-liste', texte: 'Vos paquets' });
+
 function afficher(): void {
+  barrePaquets.hidden = projets.length === 0;
+  boutonsVue.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0 ? 'cartes' : 'liste') === vue)));
+  titreListe.textContent = projets.length ? `Vos paquets (${projets.length})` : 'Vos paquets';
+  const cherche = simplifier(recherche.trim());
+  const affiches = cherche ? projets.filter((x) => simplifier(x.titre).includes(cherche)) : projets;
   resultats.replaceChildren(
     projets.length === 0
       ? el(
@@ -104,31 +237,13 @@ function afficher(): void {
               "Aucun paquet pour l'instant. Créez le premier avec « Nouveau paquet », ou partez d'un paquet de démonstration.",
           }),
         )
-      : el(
-          'div',
-          { class: 'table-defile', tabindex: '0', role: 'region', 'aria-labelledby': 'legende-paquets' },
-          el(
-            'table',
-            {},
-            el('caption', {
-              id: 'legende-paquets',
-              class: 'visuellement-cache',
-              texte: `Mes paquets (${projets.length})`,
-            }),
-            el(
-              'thead',
-              {},
-              el(
-                'tr',
-                {},
-                ...['Paquet', 'Cartes', 'Modifié le', 'Publication', 'Actions'].map((t) =>
-                  el('th', { scope: 'col', texte: t }),
-                ),
-              ),
-            ),
-            el('tbody', {}, ...projets.map(ligne)),
+      : affiches.length === 0
+        ? el('p', { class: 'aucun-resultat', texte: `Aucun paquet ne correspond à « ${recherche.trim()} ».` })
+        : el(
+            'ul',
+            { class: vue === 'cartes' ? 'grille-paquets' : 'fil-paquets', 'aria-labelledby': 'titre-liste' },
+            ...affiches.map(element),
           ),
-        ),
   );
 }
 
@@ -263,8 +378,10 @@ principal().replaceChildren(
     creation,
     demonstrations,
     statut,
-    el('h2', { texte: 'Vos paquets' }),
+    titreListe,
+    barrePaquets,
     resultats,
   ),
 );
+vue = await lireVue();
 await charger();

@@ -41,6 +41,8 @@ function hote() {
     reponseIA: null,
     erreurIA: null,
     demandesIA: [],
+    // stockage privé de l'extension (préférences), gardé d'une page à l'autre
+    stockage: {},
   });
   const projets = (window.projetsCore = new Map());
   const cadre = document.querySelector('iframe');
@@ -49,7 +51,7 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '1.0.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '1.1.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
@@ -212,6 +214,15 @@ function hote() {
       etat.permissionResultats
         ? { resultats: etat.resultatsAuteur }
         : erreur('permission_refusee', 'Permission refusée.'),
+    'stockage.lister': ({ collection }) => ({
+      documents: Object.entries(etat.stockage[collection] ?? {}).map(([cle, d]) => ({ cle, ...d })),
+      suivant: null,
+    }),
+    'stockage.ecrire': ({ collection, cle, valeur }) => {
+      const documents = (etat.stockage[collection] ??= {});
+      documents[cle] = { valeur, version: (documents[cle]?.version ?? 0) + 1, modifie: maintenant() };
+      return { cle, ...documents[cle] };
+    },
     'ia.disponible': () => (etat.ia === 'refuse' ? erreur('permission_refusee', 'ia:completer') : etat.ia),
     'ia.completer': (demande) => {
       etat.demandesIA.push(demande);

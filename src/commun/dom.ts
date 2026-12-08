@@ -43,6 +43,10 @@ const ICONES: Record<string, string[]> = {
   importer: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
   revision: ['M4 12a8 8 0 1 0 3-6.2', 'M4 4v4h4', 'M12 8v4l3 2'],
   verifier: ['M5 12l4 4 10-10'],
+  grille: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+  liste: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+  rechercher: ['M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12z', 'M15 15l5 5'],
+  resultats: ['M4 20h16', 'M7 16v-5', 'M12 16V7', 'M17 16v-8'],
   ia: [
     'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z',
     'M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z',

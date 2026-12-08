@@ -79,18 +79,55 @@ test("création au clavier : titre exigé, puis paquet créé et ouvert dans l'�
   await onglet.close();
 });
 
-test('liste : tableau, état de publication, copie et suppression', async () => {
+test('liste : vue cartes, état de publication, recherche, vue liste gardée, copie et suppression', async () => {
   const { onglet, cadre, erreurs, core } = await ouvrir(navigateur, { projets: PROJETS });
-  const lignes = cadre.locator('tbody tr');
-  await lignes.first().waitFor();
+  const paquets = cadre.locator('.grille-paquets .paquet');
+  await paquets.first().waitFor();
+  await cadre.getByRole('heading', { name: 'Vos paquets (2)' }).waitFor();
   assert.deepEqual(
-    await lignes.evaluateAll((l) => l.map((tr) => [...tr.cells].slice(0, 4).map((c) => c.textContent))),
+    await paquets.evaluateAll((l) =>
+      l.map((x) => [
+        x.querySelector('.titre-paquet').textContent,
+        x.querySelector('.code-paquet')?.textContent ?? '',
+        x.querySelector('.meta-paquet').textContent,
+        [...x.querySelectorAll('.pastille-etat')].map((p) => p.textContent).join(' '),
+        x.querySelector('.etat-paquet')?.textContent ?? '',
+      ]),
+    ),
     [
-      ['Capitales européennes', '6', '16/11/2026', 'Publié · code ext-7k2m9qpamodifié depuis : à republier'],
-      ['Verbes irréguliers', '6', '12/11/2026', 'Brouillon'],
+      [
+        'Capitales européennes',
+        'ext-7k2m9qpa · v2',
+        '6 cartes · 2 thèmes · modifié le 16/11/2026',
+        'Publié',
+        'Modifié depuis la publication : à republier',
+      ],
+      ['Verbes irréguliers', '', '6 cartes · 2 thèmes · modifié le 12/11/2026', 'Brouillon', ''],
     ],
   );
+  assert.equal(await cadre.locator('.couverture').first().textContent(), '6 cartes');
+  assert.equal(await cadre.getByRole('button', { name: 'Cartes', exact: true }).getAttribute('aria-pressed'), 'true');
+  // actions en icônes nommées ; Résultats pour un paquet publié seulement
+  assert.equal(await cadre.getByRole('button', { name: 'Résultats « Capitales européennes »' }).count(), 1);
+  assert.equal(await cadre.getByRole('button', { name: 'Résultats « Verbes irréguliers »' }).count(), 0);
   await sansViolation(onglet);
+
+  // recherche sans casse ni accents
+  await cadre.getByLabel('Rechercher').fill('VERBES IRREGULIERS');
+  assert.deepEqual(await cadre.locator('.titre-paquet').allInnerTexts(), ['Verbes irréguliers']);
+  await cadre.getByLabel('Rechercher').fill('géographie');
+  await cadre.getByText('Aucun paquet ne correspond à « géographie ».').waitFor();
+  await cadre.getByLabel('Rechercher').fill('');
+
+  // vue liste : fil de pastilles, préférence gardée dans le stockage privé
+  await cadre.getByRole('button', { name: 'Liste', exact: true }).click();
+  await cadre.locator('.fil-paquets .paquet').first().waitFor();
+  assert.equal(await cadre.getByRole('button', { name: 'Liste', exact: true }).getAttribute('aria-pressed'), 'true');
+  await sansViolation(onglet);
+  for (let i = 0; i < 20 && !(await core()).stockage.preferences; i++) await onglet.waitForTimeout(50);
+  assert.deepEqual((await core()).stockage.preferences.paquets.valeur, { vue: 'liste' });
+  await onglet.evaluate(() => window.ouvrirPage('paquets'));
+  await cadre.locator('.fil-paquets .paquet').first().waitFor();
 
   await cadre.getByRole('button', { name: 'Copier « Verbes irréguliers »' }).click();
   await cadre.getByRole('status').getByText('Paquet copié : « Copie de Verbes irréguliers ».').waitFor();
@@ -117,7 +154,7 @@ test('liste : tableau, état de publication, copie et suppression', async () => 
 
 test('sur téléphone : pas de défilement horizontal de la page, aucune violation', async () => {
   const { onglet, cadre, erreurs } = await ouvrir(navigateur, { largeur: 390, projets: PROJETS });
-  await cadre.locator('tbody tr').first().waitFor();
+  await cadre.locator('.grille-paquets .paquet').first().waitFor();
   const largeurs = await cadre
     .locator('body')
     .evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);

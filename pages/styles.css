@@ -785,3 +785,267 @@ button:disabled {
 .erreurs-fiche a {
   color: var(--rouge);
 }
+
+/* Mes paquets, comme « Mes parcours » du jeu de piste (repris d’Escape Place) : recherche, vue cartes (grille) et vue
+   liste (fil de pastilles reliées) */
+.barre-paquets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px;
+}
+.recherche-paquets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+  min-width: 220px;
+}
+.recherche-paquets label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.recherche-paquets input {
+  flex: 1;
+  min-width: 160px;
+  max-width: 420px;
+}
+.vues {
+  display: inline-flex;
+  gap: 4px;
+}
+.aucun-resultat {
+  color: var(--discret);
+}
+.grille-paquets,
+.fil-paquets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.grille-paquets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 18px;
+}
+.paquet {
+  cursor: pointer;
+  background: #ffffff;
+}
+.grille-paquets .paquet {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border: 1px solid var(--bord);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgb(20 30 50 / 8%);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.grille-paquets .paquet:hover,
+.grille-paquets .paquet:focus-within {
+  box-shadow: 0 6px 18px rgb(20 30 50 / 16%);
+  transform: translateY(-2px);
+}
+.couverture {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--couleur-paquet, var(--accent)), var(--accent-fonce));
+  color: #ffffff;
+  gap: 4px;
+  align-content: center;
+}
+.nombre-couverture {
+  font-weight: 700;
+  font-size: 15px;
+}
+.couverture .icone {
+  width: 54px;
+  height: 54px;
+}
+.couverture img,
+.pastille img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pastilles-etat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.grille-paquets .pastilles-etat {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.pastille-etat {
+  white-space: nowrap;
+  line-height: 1.5;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--discret);
+  border: 1px solid var(--bord-champ);
+}
+.pastille-etat.publie {
+  background: var(--vert);
+  border-color: var(--vert);
+  color: #ffffff;
+}
+.pastille-etat.pastille-catalogue {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.corps-paquet {
+  min-width: 0;
+}
+.grille-paquets .corps-paquet {
+  flex: 1;
+  padding: 12px 14px 4px;
+}
+.titre-paquet {
+  margin: 0 0 4px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.titre-paquet .lien {
+  font-size: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  text-decoration: none;
+  color: var(--accent-fonce);
+}
+.titre-paquet .lien:hover {
+  text-decoration: underline;
+  background: none;
+}
+.meta-paquet,
+.etat-paquet {
+  margin: 0;
+  font-size: 14px;
+  color: var(--discret);
+}
+.etat-paquet {
+  color: var(--texte);
+}
+.actions-paquet {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  padding: 6px 10px 10px;
+}
+.actions-paquet .action {
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+  border-color: transparent;
+  background: none;
+}
+.actions-paquet .action:hover {
+  background: var(--accent-clair);
+}
+.actions-paquet .action.danger:hover {
+  background: #fef3f2;
+}
+/* vue liste : pastilles reliées par un trait, comme le fil des parcours du jeu de piste */
+.fil-paquets .paquet {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  position: relative;
+  padding: 10px 8px;
+  border-radius: 12px;
+}
+.fil-paquets .paquet:hover,
+.fil-paquets .paquet:focus-within {
+  background: var(--fond);
+}
+.fil-paquets .paquet::before {
+  content: '';
+  position: absolute;
+  left: 39px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--bord);
+}
+.fil-paquets .paquet:first-child::before {
+  top: 50%;
+}
+.fil-paquets .paquet:last-child::before {
+  bottom: 50%;
+}
+.fil-paquets .paquet:only-child::before {
+  display: none;
+}
+.pastille {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--couleur-paquet, var(--accent));
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px var(--couleur-paquet, var(--accent));
+}
+.pastille .icone {
+  width: 28px;
+  height: 28px;
+}
+.fil-paquets .pastilles-etat {
+  margin-top: 4px;
+}
+.fil-paquets .actions-paquet {
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .fil-paquets .paquet {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .fil-paquets .pastille {
+    width: 48px;
+    height: 48px;
+  }
+  .fil-paquets .paquet::before {
+    left: 31px;
+  }
+  .fil-paquets .actions-paquet {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+.code-paquet {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--discret);
+  font-variant-numeric: tabular-nums;
+}
+.bouton-vue[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+/* pastilles sur la couverture colorée : liseré blanc, lisibles quelle que soit la couleur du paquet */
+.grille-paquets .pastille-etat {
+  box-shadow: 0 0 0 2px #ffffff;
+}

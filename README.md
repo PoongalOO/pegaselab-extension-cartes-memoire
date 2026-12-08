@@ -15,8 +15,9 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## Fonctions
 
-- **Mes paquets** : créer, lister (cartes, état de publication), copier, supprimer ; trois **paquets de
-  démonstration** au contenu original (capitales européennes, vocabulaire d'anglais, prise en main pour les
+- **Mes paquets**, comme « Mes parcours » du jeu de piste : vue cartes ou vue liste (préférence gardée), recherche par
+  titre, état de publication et du catalogue, code et version ; créer, modifier, voir les résultats, copier,
+  supprimer ; trois **paquets de démonstration** au contenu original (capitales européennes, vocabulaire d'anglais, prise en main pour les
   formateurs).
 - **Éditeur** : saisie rapide des cartes au clavier, fiche d'une carte (thème, type classique, à saisir ou à choix,
   texte mis en forme, image avec texte alternatif, son avec transcription, réponses acceptées, mauvaises réponses,
@@ -33,7 +34,8 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## État
 
-Version 1.0.0 : les sept lots du [plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
+Version 1.1.0 (« Mes paquets » en cartes et en liste, comme le jeu de piste) ; depuis la 1.0.0, les sept lots du
+[plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
 ([grille à remplir](docs/accessibilite.md)) et la proposition au Store de PégaseLab.
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext

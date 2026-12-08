@@ -13,8 +13,10 @@ Sur le tableau de bord, ouvrez la carte **Cartes mémoire**, puis :
 - ou **Paquets de démonstration** : une copie d'un paquet tout prêt (capitales européennes, vocabulaire d'anglais,
   prise en main) est créée dans vos paquets ; modifiez-la à votre gré.
 
-« Mes paquets » liste vos paquets avec leur nombre de cartes et leur état de publication ; vous pouvez les copier ou
-les supprimer (Pégase demande confirmation).
+« Mes paquets » présente vos paquets comme « Mes parcours » du jeu de piste : en **cartes** ou en **liste** (votre
+choix est gardé), avec une zone de **recherche** par titre. Chaque paquet montre son nombre de cartes, son code et sa
+version une fois publié, et son état (Brouillon, Publié, Retiré, Au catalogue). Les icônes permettent de le modifier,
+de voir ses résultats (paquet publié), de le copier ou de le supprimer (Pégase demande confirmation).
 
 ## 2. Écrire les cartes
 
