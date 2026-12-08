@@ -1,0 +1,146 @@
+// Faux Core de Pégase pour les essais dans le navigateur : une page hôte place la page de l'extension dans une iframe
+// isolée (sandbox, origine opaque, politique de sécurité stricte comme dans Pégase) et répond au pont pegase-pont/1
+// avec des projets gardés en mémoire.
+import { readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { chromium } from 'playwright';
+
+export const ORIGINE = 'http://pegase.test';
+const RACINE = join(import.meta.dirname, '..', '..', 'build', 'extension');
+// politique des fichiers d'extension du Core (PagesController::CSP_FICHIERS)
+const CSP =
+  "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'self'; style-src 'self'; " +
+  "img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; " +
+  "frame-src 'none'; worker-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+// script de la page hôte : pont, projets, navigation entre les pages de l'extension
+function hote() {
+  const PONT = 'pegase-pont/1';
+  const etat = (window.etatCore = {
+    navigations: [],
+    titres: [],
+    suppressionAcceptee: true,
+    conflit: false,
+    suivant: 1,
+  });
+  const projets = (window.projetsCore = new Map());
+  const cadre = document.querySelector('iframe');
+  let contexte = null;
+
+  window.ouvrirPage = (page, parametre = null) => {
+    contexte = {
+      pont: PONT,
+      extension: { id: 'poongaloo/cartes-memoire', version: '0.1.0' },
+      utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
+      permissions: [],
+      page,
+      parametre,
+      langue: 'fr',
+    };
+    cadre.src = `/ext/interface/${page}.html`;
+  };
+  window.ajouterProjet = (projet) => projets.set(projet.id, projet);
+
+  const erreur = (code, message) => ({ ok: false, erreur: { code, message } });
+  const maintenant = () => new Date().toISOString();
+  const methodes = {
+    'projets.lister': () => ({ projets: [...projets.values()] }),
+    'projets.lire': ({ id }) => projets.get(id) ?? erreur('introuvable', 'Projet introuvable.'),
+    'projets.creer': ({ titre, contenu }) => {
+      const id = `p${etat.suivant++}`;
+      const projet = { id, titre, contenu, version: 1, cree: maintenant(), modifie: maintenant(), publication: null };
+      projets.set(id, projet);
+      return projet;
+    },
+    'projets.modifier': ({ id, titre, contenu, version }) => {
+      const projet = projets.get(id);
+      if (!projet) return erreur('introuvable', 'Projet introuvable.');
+      if (etat.conflit || projet.version !== version) return erreur('conflit', 'Version dépassée.');
+      Object.assign(projet, { titre, contenu, version: version + 1, modifie: maintenant() });
+      return projet;
+    },
+    'projets.supprimer': ({ id }) => {
+      if (!etat.suppressionAcceptee) return erreur('annule_par_utilisateur', 'Annulé.');
+      projets.delete(id);
+      return null;
+    },
+  };
+
+  window.addEventListener('message', (evenement) => {
+    const m = evenement.data;
+    if (evenement.source !== cadre.contentWindow || !m || m.pont !== PONT) return;
+    const repondre = (message) => cadre.contentWindow.postMessage({ pont: PONT, ...message }, '*');
+    if (m.type === 'signal') {
+      if (m.signal === 'pret') repondre({ type: 'notification', nom: 'contexte', donnees: contexte });
+      if (m.signal === 'titre') etat.titres.push(m.texte);
+      if (m.signal === 'naviguer') {
+        etat.navigations.push({ page: m.page, parametre: m.parametre ?? null });
+        window.ouvrirPage(m.page, m.parametre ?? null);
+      }
+      if (m.signal === 'hauteur') cadre.style.height = `${m.hauteur}px`;
+      return;
+    }
+    if (m.type === 'requete') {
+      const methode = methodes[m.methode];
+      const resultat = methode ? structuredClone(methode(m.parametres ?? {})) : erreur('methode_inconnue', m.methode);
+      if (resultat && resultat.ok === false) repondre({ type: 'reponse', id: m.id, ...resultat });
+      else repondre({ type: 'reponse', id: m.id, ok: true, resultat });
+    }
+  });
+}
+
+const PAGE_HOTE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Pégase (essai)</title>
+<style>body{margin:0}iframe{border:0;width:100%;height:600px;display:block}</style></head>
+<body><iframe title="Contenu d'extension" sandbox="allow-scripts allow-forms"></iframe><script>(${hote})()</script></body></html>`;
+
+/** Navigateur prêt : Chromium de Playwright, ou celui désigné par CHROMIUM */
+export async function lancer() {
+  return chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+}
+
+/** Onglet avec le faux Core ; renvoie l'onglet et le cadre de l'extension */
+export async function ouvrir(navigateur, { largeur = 1280, projets = [], page = 'paquets', parametre = null } = {}) {
+  const contexteNavigateur = await navigateur.newContext({
+    viewport: { width: largeur, height: 900 },
+    locale: 'fr-FR',
+  });
+  const onglet = await contexteNavigateur.newPage();
+  const erreurs = [];
+  // axe-core relit les feuilles de style par fetch, ce que la politique du Core interdit : ce n'est pas l'extension
+  const axe =
+    /^Connecting to '[^']+\.css' violates the following Content Security Policy directive: "connect-src 'none'"/;
+  onglet.on('console', (m) => m.type() === 'error' && !axe.test(m.text()) && erreurs.push(m.text()));
+  onglet.on('pageerror', (e) => erreurs.push(e.message));
+  await onglet.route(`${ORIGINE}/**`, (route) => {
+    const chemin = new URL(route.request().url()).pathname;
+    if (chemin === '/') return route.fulfill({ contentType: 'text/html', body: PAGE_HOTE });
+    if (!chemin.startsWith('/ext/') || chemin.includes('..')) return route.fulfill({ status: 404 });
+    try {
+      const corps = readFileSync(join(RACINE, chemin.slice(5)));
+      return route.fulfill({
+        body: corps,
+        headers: {
+          'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream',
+          'content-security-policy': CSP,
+          'access-control-allow-origin': '*',
+        },
+      });
+    } catch {
+      return route.fulfill({ status: 404 });
+    }
+  });
+  await onglet.goto(`${ORIGINE}/`);
+  for (const projet of projets) await onglet.evaluate((p) => window.ajouterProjet(p), projet);
+  await onglet.evaluate(([pg, pa]) => window.ouvrirPage(pg, pa), [page, parametre]);
+  const cadre = onglet.frameLocator('iframe');
+  return {
+    onglet,
+    cadre,
+    erreurs,
+    core: () => onglet.evaluate(() => ({ ...window.etatCore, projets: [...window.projetsCore.values()] })),
+  };
+}
+
+/** Cadre Playwright de l'extension (pour axe-core) */
+export const cadreExtension = (onglet) => onglet.frames().find((f) => f !== onglet.mainFrame());

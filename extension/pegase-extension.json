@@ -1,0 +1,99 @@
+{
+  "$schema": "urn:pegase:schema:pegase-extension:1",
+  "manifeste": 1,
+  "id": "poongaloo/cartes-memoire",
+  "nom": "Cartes mémoire",
+  "description": "Créer des paquets de cartes de révision (question au recto, réponse au verso), révisés selon la méthode des boîtes de Leitner dans le lecteur de Pégase et dans PégaseLab, même sans réseau.",
+  "version": "0.1.0",
+  "auteurs": [
+    {
+      "nom": "PoongalOO",
+      "url": "https://github.com/PoongalOO"
+    }
+  ],
+  "licence": "MIT",
+  "compatibilite": {
+    "pegase": ">=1.60.0 <2.0.0",
+    "api": "1"
+  },
+  "dependances": {},
+  "permissions": [
+    { "id": "projets:lire", "justification": "Lister les paquets de cartes de la personne connectée." },
+    {
+      "id": "projets:creer",
+      "justification": "Créer un paquet, vide, par copie d'un autre ou par import d'un tableau."
+    },
+    { "id": "projets:modifier", "justification": "Enregistrer les cartes, les thèmes et les réglages d'un paquet." },
+    { "id": "projets:supprimer", "justification": "Supprimer un paquet, après confirmation de la personne." },
+    { "id": "fichiers:deposer", "justification": "Déposer les images des cartes." },
+    { "id": "fichiers:medias", "justification": "Déposer les sons des cartes (prononciation, extrait)." },
+    {
+      "id": "parcours:publier",
+      "justification": "Publier le paquet (code et QR codes) dans le lecteur de Pégase et dans PégaseLab, et le proposer au catalogue public avec sa fiche."
+    },
+    { "id": "stockage:prive", "justification": "Garder les préférences de l'éditeur de chaque personne." },
+    {
+      "id": "ia:completer",
+      "justification": "Proposer des cartes à partir d'un texte de cours, avec l'IA que la personne a réglée dans Mon compte (sa clé reste sur Pégase) ; chaque carte est relue avant d'entrer dans le paquet.",
+      "facultative": true
+    },
+    {
+      "id": "resultats:lire",
+      "justification": "Montrer à l'auteur les séances des élèves et les cartes qui leur résistent le plus.",
+      "facultative": true
+    }
+  ],
+  "points_entree": {
+    "pages": [
+      {
+        "id": "paquets",
+        "titre": "Mes paquets",
+        "fichier": "interface/paquets.html",
+        "acces": "valide"
+      },
+      {
+        "id": "edition",
+        "titre": "Édition d'un paquet",
+        "fichier": "interface/edition.html",
+        "acces": "valide",
+        "parametre": true
+      }
+    ],
+    "cartes": [
+      {
+        "page": "paquets",
+        "titre": "Cartes mémoire",
+        "description": "Créez des paquets de cartes de révision, révisés sur téléphone même sans réseau.",
+        "icone": "bi-card-text",
+        "acces": "valide"
+      }
+    ],
+    "joueur": {
+      "fichier": "joueur/index.html"
+    }
+  },
+  "capacites": {
+    "interface": true,
+    "serveur": false
+  },
+  "stockage": {
+    "version": 1,
+    "collections": [
+      {
+        "nom": "preferences",
+        "portee": "utilisateur",
+        "documents_max": 5
+      }
+    ],
+    "quota_mo": 1,
+    "quota_compte_mo": 200,
+    "retention_jours": 365
+  },
+  "distribution": {
+    "depot": "https://github.com/PoongalOO/pegaselab-extension-cartes-memoire",
+    "support": "https://github.com/PoongalOO/pegaselab-extension-cartes-memoire/issues",
+    "categories": ["espace-de-creation", "evaluation"],
+    "tarif": "gratuit",
+    "mots_cles": ["cartes mémoire", "révision", "Leitner", "répétition espacée", "vocabulaire"]
+  }
+}

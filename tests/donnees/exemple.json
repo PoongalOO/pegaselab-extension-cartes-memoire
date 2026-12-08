@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "reglages": {
+    "consigne": "Révisez les capitales européennes.",
+    "type": "classique",
+    "sens": "recto",
+    "cartesParSeance": 20,
+    "nouvellesParSeance": 10,
+    "intervalles": [0, 2, 4, 8, 16],
+    "modes": { "decouvrir": true, "reviser": true, "defi": true },
+    "memoire": true,
+    "pseudo": "facultatif",
+    "couleur": "#047857",
+    "chronoDefi": true
+  },
+  "themes": [
+    { "id": "t1", "nom": "Europe du Nord" },
+    { "id": "t2", "nom": "Europe du Sud" }
+  ],
+  "cartes": [
+    {
+      "id": "c1",
+      "theme": "t1",
+      "type": null,
+      "recto": { "texte": "Capitale de la Suède", "image": null, "son": null },
+      "verso": { "texte": "Stockholm", "image": null, "son": null },
+      "acceptees": [],
+      "propositions": [],
+      "plus": { "texte": "Elle est bâtie sur quatorze îles.", "lien": "" }
+    },
+    {
+      "id": "c2",
+      "theme": "t1",
+      "type": "saisie",
+      "recto": { "texte": "Capitale de la Norvège", "image": null, "son": null },
+      "verso": { "texte": "Oslo", "image": null, "son": null },
+      "acceptees": ["Oslo"],
+      "propositions": [],
+      "plus": null
+    },
+    {
+      "id": "c3",
+      "theme": "t1",
+      "type": null,
+      "recto": {
+        "texte": "Capitale du pays dont voici le drapeau",
+        "image": { "fichier": "01JD8Z6Q3K5V7W9X1Y2Z3A4B5C", "alternative": "Drapeau rouge à croix blanche", "decorative": false },
+        "son": null
+      },
+      "verso": { "texte": "Copenhague", "image": null, "son": null },
+      "acceptees": [],
+      "propositions": [],
+      "plus": null
+    },
+    {
+      "id": "c4",
+      "theme": "t2",
+      "type": "choix",
+      "recto": { "texte": "Capitale de l'Italie", "image": null, "son": null },
+      "verso": { "texte": "Rome", "image": null, "son": null },
+      "acceptees": [],
+      "propositions": ["Milan", "Naples"],
+      "plus": null
+    },
+    {
+      "id": "c5",
+      "theme": "t2",
+      "type": null,
+      "recto": { "texte": "Capitale de l'Espagne", "image": null, "son": null },
+      "verso": { "texte": "Madrid", "image": null, "son": null },
+      "acceptees": [],
+      "propositions": [],
+      "plus": null
+    },
+    {
+      "id": "c6",
+      "theme": null,
+      "type": null,
+      "recto": { "texte": "Formule de l'eau", "image": null, "son": null },
+      "verso": { "texte": "H~2~O", "image": null, "son": null },
+      "acceptees": [],
+      "propositions": [],
+      "plus": null
+    }
+  ]
+}

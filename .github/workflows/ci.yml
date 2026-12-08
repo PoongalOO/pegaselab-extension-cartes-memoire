@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # types, règles de code, mise en forme, construction et validation par le SDK, tests du format et de l'archive
+      - run: npm test
+      # pages dans un vrai navigateur, avec un faux Core : parcours au clavier et contrôle axe-core
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:navigateur
