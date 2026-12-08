@@ -1,17 +1,21 @@
 import type { Projet } from '@pegase/extension-sdk';
-import { bouton, el } from '../commun/dom.js';
-import { date, demarrer, expliquer, p, principal } from '../commun/pegase.js';
-import { etatPublication } from '../commun/publication.js';
-import { LIMITES, normaliser, resume, taille, verifier, type Paquet, type Probleme } from '../format/index.js';
+import { bouton, el, focaliser, icone } from '../commun/dom.js';
+import { demarrer, expliquer, p, principal } from '../commun/pegase.js';
+import { Atelier, type EtatEnregistrement } from '../editeur/atelier.js';
+import { vueCarte, vueCartes, type Navigation } from '../editeur/cartes.js';
+import { vueEchange } from '../editeur/echange.js';
+import { vueGeneral, vueRevision } from '../editeur/reglages.js';
+import { vueThemes } from '../editeur/themes.js';
+import { bloquants, vueVerification } from '../editeur/verification.js';
+import { normaliser, type Paquet } from '../format/index.js';
 
 /**
- * Édition d'un paquet (paramètre d'adresse : identifiant du projet). Socle : titre, chiffres du paquet, vérifications
- * avant publication. La saisie des cartes, l'import, les réglages, l'aperçu et la publication arrivent avec les lots
- * suivants.
+ * Éditeur d'un paquet (paramètre d'adresse : identifiant du projet), organisé comme l'éditeur du jeu de piste : bandeau
+ * (titre, code, enregistrement, Mes paquets, Aperçu), menu à gauche (Cartes, Général, Thèmes, Importer et exporter,
+ * Révision, Vérifier), vue à droite. Chaque modification est enregistrée automatiquement.
  */
 const contexte = await demarrer();
 const zone = principal();
-const retour = bouton('Mes paquets', () => p.naviguer('paquets'), { classe: 'clair', icone: 'retour' });
 
 let projet: Projet<Paquet>;
 try {
@@ -21,120 +25,207 @@ try {
     el(
       'div',
       { class: 'page' },
-      retour,
+      bouton('Mes paquets', () => p.naviguer('paquets'), { classe: 'clair', icone: 'retour' }),
       el('h1', { texte: "Édition d'un paquet" }),
       el('p', { class: 'alerte', texte: expliquer(erreur) }),
     ),
   );
   throw erreur;
 }
-const paquet = normaliser(projet.contenu);
-const titre = el('h1', { texte: projet.titre });
+const atelier = new Atelier(projet, normaliser(projet.contenu));
+const paquet = atelier.paquet;
 p.titre(`Cartes mémoire : ${projet.titre}`);
 
-/* Titre */
+/* Bandeau : titre, code, état de l'enregistrement, Mes paquets, Aperçu */
 
-const champTitre = el('input', {
-  id: 'titre',
-  type: 'text',
-  maxlength: String(LIMITES.titre),
-  autocomplete: 'off',
-  required: true,
-});
-champTitre.value = projet.titre;
-const etat = el('p', { class: 'statut', role: 'status' });
-const formulaire = el(
-  'form',
-  { class: 'formulaire-titre', novalidate: true },
-  el('label', { for: 'titre', texte: 'Titre du paquet' }),
-  el(
-    'div',
-    { class: 'actions' },
-    champTitre,
-    el('button', { type: 'submit', class: 'principal', texte: 'Enregistrer' }),
-  ),
-  etat,
+const titre = el('h1', { texte: projet.titre });
+const etatVisible = el('span', { class: 'etat-enregistrement', 'aria-hidden': 'true' });
+// annonces aux lecteurs d'écran : seulement les problèmes, pas « enregistrement… » à chaque frappe
+const etatAnnonce = el('span', { class: 'visuellement-cache', role: 'status' });
+const recharger = bouton('Recharger', () => p.naviguer('edition', atelier.projet.id), { classe: 'petit' });
+recharger.hidden = true;
+const LIBELLES_ETAT: Record<EtatEnregistrement, string> = {
+  enregistre: 'Enregistré',
+  attente: 'Modifications en attente…',
+  encours: 'Enregistrement…',
+  erreur: 'Non enregistré',
+  conflit: 'Non enregistré',
+  tropGros: 'Non enregistré',
+  plein: 'Non enregistré : espace plein',
+};
+let nouvelEssai: ReturnType<typeof setTimeout> | null = null;
+const messagePlein = el('p', {});
+const alertePlein = el(
+  'div',
+  { class: 'alerte-plein', hidden: true },
+  el('p', {
+    class: 'titre-alerte',
+    texte: 'Vos dernières modifications ne sont pas enregistrées : ne quittez pas la page.',
+  }),
+  messagePlein,
+  bouton('Réessayer', () => atelier.modifie(), { classe: 'petit' }),
 );
-formulaire.addEventListener('submit', async (evenement) => {
-  evenement.preventDefault();
-  const valeur = champTitre.value.replace(/\s+/g, ' ').trim();
-  if (!valeur) {
-    etat.textContent = 'Saisissez un titre.';
-    etat.classList.add('alerte');
-    champTitre.setAttribute('aria-invalid', 'true');
-    champTitre.focus();
-    return;
+atelier.surEnregistrement((etat, message) => {
+  alertePlein.hidden = etat !== 'plein';
+  if (etat === 'plein') messagePlein.textContent = message;
+  etatVisible.textContent = message && etat !== 'plein' ? `${LIBELLES_ETAT[etat]} : ${message}` : LIBELLES_ETAT[etat];
+  etatVisible.className = `etat-enregistrement etat-${etat}`;
+  if (etat === 'enregistre' || etat === 'erreur' || etat === 'conflit' || etat === 'tropGros' || etat === 'plein') {
+    etatAnnonce.textContent = message ? `${LIBELLES_ETAT[etat]} : ${message}` : '';
   }
-  try {
-    projet = await p.projets.modifier<Paquet>(projet.id, { titre: valeur, contenu: paquet, version: projet.version });
-    champTitre.removeAttribute('aria-invalid');
-    etat.classList.remove('alerte');
-    etat.textContent = 'Titre enregistré.';
-    titre.textContent = projet.titre;
-    p.titre(`Cartes mémoire : ${projet.titre}`);
-  } catch (erreur) {
-    etat.classList.add('alerte');
-    etat.textContent = expliquer(erreur);
+  recharger.hidden = etat !== 'conflit';
+  if (etat === 'erreur' && nouvelEssai === null) {
+    nouvelEssai = setTimeout(() => {
+      nouvelEssai = null;
+      if (atelier.etatEnregistrement === 'erreur') atelier.modifie();
+    }, 5000);
   }
 });
 
-/* Chiffres et vérifications */
+async function quitter(action: () => void): Promise<void> {
+  if (await atelier.enregistrer()) action();
+  else etatAnnonce.textContent = "Le paquet n'est pas enregistré : réessayez dans un instant, ou rechargez la page.";
+}
 
-const chiffres = resume(paquet);
-const problemes = verifier(paquet);
-const publication = etatPublication(projet.publication, projet.modifie);
-const octets = taille(paquet);
-
-function listeProblemes(gravite: Probleme['gravite'], titreListe: string): HTMLElement | null {
-  const liste = problemes.filter((x) => x.gravite === gravite);
-  if (liste.length === 0) return null;
-  return el(
-    'div',
-    {},
-    el('h3', { texte: `${titreListe} (${liste.length})` }),
-    el(
-      'ul',
-      { class: 'problemes' },
-      ...liste.map((x) => el('li', {}, el('strong', { texte: `${x.ou} : ` }), x.message)),
-    ),
+const codeParcours = el('p', { class: 'code-editeur' });
+function majCode(): void {
+  const pub = atelier.projet.publication;
+  codeParcours.replaceChildren(
+    ...(pub && !pub.retrait
+      ? [
+          'Code du parcours : ',
+          el('strong', { texte: pub.code }),
+          el('span', { class: 'version-editeur', texte: `Version ${pub.version}` }),
+        ]
+      : pub
+        ? [`Retiré · code ${pub.code}`]
+        : ['Brouillon : pas encore publié']),
   );
 }
+majCode();
+
+/* Menu et vues */
+
+type Vue = 'cartes' | 'general' | 'themes' | 'echange' | 'revision' | 'verifier';
+const VUES: [Vue, () => string, string][] = [
+  ['cartes', () => `Cartes (${paquet.cartes.length})`, 'cartes'],
+  ['general', () => 'Général', 'general'],
+  ['themes', () => `Thèmes (${paquet.themes.length})`, 'themes'],
+  ['echange', () => 'Importer et exporter', 'importer'],
+  ['revision', () => 'Révision', 'revision'],
+  [
+    'verifier',
+    () => {
+      const n = bloquants(atelier);
+      return n ? `Vérifier (${n} à corriger)` : 'Vérifier';
+    },
+    'verifier',
+  ],
+];
+let vueOuverte: Vue = 'cartes';
+let carteOuverte: string | null = null;
+const contenu = el('div', { class: 'contenu-vue' });
+const boutons = new Map<Vue, HTMLButtonElement>();
+const menu = el(
+  'nav',
+  { class: 'menu-editeur', 'aria-label': "Parties de l'éditeur" },
+  el(
+    'ul',
+    {},
+    ...VUES.map(([id, libelle, nomIcone]) => {
+      const b = el(
+        'button',
+        { type: 'button', class: 'onglet', id: `onglet-${id}` },
+        icone(nomIcone),
+        el('span', { texte: libelle() }),
+      );
+      b.addEventListener('click', () => ouvrir(id, null, true));
+      boutons.set(id, b);
+      return el('li', {}, b);
+    }),
+  ),
+);
+function majMenu(): void {
+  for (const [id, libelle] of VUES) {
+    const b = boutons.get(id) as HTMLButtonElement;
+    const span = b.querySelector('span:last-child') as HTMLSpanElement;
+    if (span.textContent !== libelle()) span.textContent = libelle();
+    if (id === vueOuverte) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+}
+
+const navigation: Navigation = {
+  ouvrirCarte: (id) => ouvrir('cartes', id, true),
+  maj: majMenu,
+};
+
+function ouvrir(vue: Vue, carte: string | null, focus: boolean): void {
+  vueOuverte = vue;
+  carteOuverte = carte;
+  majMenu();
+  const element = (() => {
+    switch (vue) {
+      case 'cartes':
+        return carteOuverte ? vueCarte(atelier, carteOuverte, navigation) : vueCartes(atelier, navigation);
+      case 'general':
+        return vueGeneral(atelier, (t) => {
+          titre.textContent = t;
+          p.titre(`Cartes mémoire : ${t}`);
+        });
+      case 'themes':
+        return vueThemes(atelier, navigation);
+      case 'echange':
+        return vueEchange(atelier, navigation);
+      case 'revision':
+        return vueRevision(atelier);
+      case 'verifier':
+        return vueVerification(atelier, navigation);
+    }
+  })();
+  contenu.replaceChildren(element);
+  if (focus) {
+    // liste des cartes : le focus va dans la saisie rapide, pour ajouter des cartes tout de suite
+    focaliser(
+      element.querySelector<HTMLElement>(
+        vue === 'cartes' && !carte && paquet.cartes.length === 0 ? '#rapide-recto' : '#titre-vue',
+      ),
+    );
+  }
+}
+// le compte des problèmes suit les modifications
+atelier.surEnregistrement((etat) => {
+  if (etat === 'enregistre' || etat === 'attente') majMenu();
+  majCode();
+});
 
 zone.replaceChildren(
   el(
     'div',
-    { class: 'page' },
-    retour,
-    el('p', { class: 'surtitre', texte: 'Cartes mémoire' }),
-    titre,
+    { class: 'page-editeur' },
     el(
-      'p',
-      { class: 'information' },
-      "La saisie des cartes arrive dans une prochaine version de l'extension. Vous pouvez déjà renommer le paquet.",
+      'header',
+      { class: 'bandeau-editeur' },
+      el(
+        'div',
+        { class: 'identite-editeur' },
+        el('span', { class: 'logo-editeur' }, icone('cartes')),
+        el('div', { class: 'titres' }, titre, codeParcours),
+      ),
+      el(
+        'div',
+        { class: 'boutons-editeur' },
+        el('p', { class: 'enregistrement' }, etatVisible, etatAnnonce, recharger),
+        bouton('Mes paquets', () => void quitter(() => p.naviguer('paquets')), { icone: 'retour' }),
+        bouton('Aperçu', () => void quitter(() => p.naviguer('apercu', atelier.projet.id)), {
+          classe: 'principal',
+          icone: 'apercu',
+          precision: 'comme un élève',
+        }),
+      ),
     ),
-    formulaire,
-    el('h2', { texte: 'En bref' }),
-    el(
-      'ul',
-      { class: 'chiffres' },
-      el('li', { texte: `${chiffres.cartes} carte(s), ${chiffres.themes} thème(s)` }),
-      el('li', {
-        texte: `${chiffres.parType.classique} classique(s), ${chiffres.parType.saisie} à saisir, ${chiffres.parType.choix} à choix`,
-      }),
-      el('li', {
-        texte: `Publication : ${publication.libelle}${publication.detail ? ` (${publication.detail})` : ''}`,
-      }),
-      el('li', { texte: `Modifié le ${date(projet.modifie)}` }),
-      el('li', { texte: `Contenu : ${Math.ceil(octets / 1024)} Kio sur ${LIMITES.contenu / 1024} Kio` }),
-    ),
-    el('h2', { texte: 'Avant de publier' }),
-    problemes.length === 0
-      ? el('p', { class: 'succes', texte: 'Aucun problème : le paquet peut être publié.' })
-      : el(
-          'div',
-          {},
-          listeProblemes('bloquant', 'À corriger avant de publier'),
-          listeProblemes('avertissement', 'À vérifier'),
-        ),
+    alertePlein,
+    el('div', { class: 'corps-editeur' }, el('div', { class: 'colonne-editeur' }, menu), contenu),
   ),
 );
+ouvrir(vueOuverte, null, false);

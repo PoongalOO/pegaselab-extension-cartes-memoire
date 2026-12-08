@@ -44,6 +44,8 @@ await build({
 for (const fichier of readdirSync(join(racine, 'pages-joueur'))) {
   cpSync(join(racine, 'pages-joueur', fichier), join(sortie, 'joueur', fichier));
 }
+// aperçu de l'auteur : le joueur dans une page de l'éditeur, avec ses styles
+cpSync(join(racine, 'pages-joueur', 'joueur.css'), join(sortie, 'interface', 'joueur.css'));
 for (const fichier of readdirSync(join(racine, 'pages'))) {
   cpSync(join(racine, 'pages', fichier), join(sortie, 'interface', fichier));
 }

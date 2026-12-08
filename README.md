@@ -13,10 +13,9 @@ le format du contenu dans [docs/format-v1.md](docs/format-v1.md).
 
 ## État
 
-Version 0.2.0 : **socle** (lot 1), **moteur** (lot 2) et **joueur** (lot 3).
+Version 0.3.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3) et **éditeur** (lot 4).
 
 - page « Mes paquets » : créer un paquet, lister, copier, supprimer ;
-- page d'édition provisoire : titre, chiffres du paquet, vérifications avant publication ;
 - format v1 du contenu, sa normalisation et ses vérifications ;
 - **moteur de révision** (lot 2, sans DOM, [docs/moteur.md](docs/moteur.md)) : modes Découvrir, Réviser et Défi,
   boîtes de Leitner, cartes ratées qui reviennent dans la séance, cartes à saisir et à choix, bilan, résultat pour le
@@ -27,20 +26,24 @@ Version 0.2.0 : **socle** (lot 1), **moteur** (lot 2) et **joueur** (lot 3).
   cartes à revoir ; progression gardée sur l'appareil par pseudo (`joueur.etat`), « Tout recommencer » ; résultat de
   chaque séance envoyé à l'auteur (gardé hors ligne puis envoyé au retour du réseau).
 
-L'éditeur des cartes et l'import CSV, la publication et les résultats, puis l'aide de l'IA suivent (lots 4 à 7). En
-attendant l'éditeur, la page d'édition permet de renommer un paquet et de voir ce qu'il faut corriger avant de le
-publier.
+- **éditeur** (lot 4, [docs/editeur.md](docs/editeur.md)) : saisie rapide des cartes au clavier, liste (recherche,
+  ordre, suppression avec annulation), fiche d'une carte (types, images, sons, réponses acceptées, mauvaises réponses,
+  pour aller plus loin), thèmes, import d'un tableau collé ou d'un fichier CSV avec aperçu, export CSV, réglages de
+  révision, vérifications avant publication, enregistrement automatique, aperçu comme un élève.
+
+La publication depuis l'éditeur et la page Résultats, puis l'aide de l'IA suivent (lots 5 à 7).
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
 portail/tests/navigateur/essai.sh cartes-memoire` (joueur en ligne, lecteur web réseau coupé, progression retrouvée
-deux jours plus tard, PégaseLab s'il est compilé).
+deux jours plus tard, PégaseLab s'il est compilé ; le paquet d'essai est construit dans l'éditeur).
 
 ## Pages
 
 | Page | Accès | Rôle |
 |---|---|---|
 | `paquets` (carte « Cartes mémoire » du tableau de bord) | compte validé | Mes paquets : créer, lister, copier, supprimer |
-| `edition/{paquet}` | compte validé | Édition d'un paquet |
+| `edition/{paquet}` | compte validé | Éditeur d'un paquet |
+| `apercu/{paquet}` | compte validé | Aperçu du paquet comme un élève (rien n'est envoyé ni gardé) |
 | joueur | joueurs, sans compte | Paquet publié (lecteur, PégaseLab, hors ligne) |
 
 ## Exigences
@@ -56,7 +59,7 @@ Node.js 24 et npm. Le SDK est installé depuis l'archive de sa release GitHub (`
 
 ```sh
 npm ci
-npm test                  # types, ESLint, Prettier, construction et validation, tests du format, du moteur et de l'archive
+npm test                  # types, ESLint, Prettier, construction et validation, tests du format, du CSV, du moteur et de l'archive
 npm run test:navigateur   # pages dans Chromium avec un faux Core : clavier et axe-core
 npm run construire        # build/extension et dist/poongaloo-cartes-memoire-<version>.pegext
 ```
@@ -67,7 +70,8 @@ système désigné par la variable `CHROMIUM`.
 Structure :
 
 - `extension/pegase-extension.json` : manifeste ;
-- `pages/` et `src/pages/` : pages de l'éditeur ; `pages-joueur/` et `src/joueur/` : joueur ;
+- `pages/` et `src/pages/` : pages de l'auteur ; `src/editeur/` : vues de l'éditeur ; `pages-joueur/` et `src/joueur/` :
+  joueur ;
 - `src/format/` : format v1 du contenu, sans DOM ; `src/moteur/` : moteur de révision, sans DOM ;
 - `src/commun/` : DOM sans `innerHTML`, accès au SDK ;
 - `scripts/construire.mjs` : construction (esbuild) puis validation et archive par le SDK ;

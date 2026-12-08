@@ -74,7 +74,7 @@ test("création au clavier : titre exigé, puis paquet créé et ouvert dans l'�
   assert.equal(etat.projets[0].contenu.format, 1);
   assert.deepEqual(etat.projets[0].contenu.cartes, []);
   assert.deepEqual(etat.navigations, [{ page: 'edition', parametre: 'p1' }]);
-  await cadre.getByText("Il faut au moins 5 cartes pour publier (0 pour l'instant).").waitFor();
+  await cadre.getByLabel('Recto (question)').waitFor();
   assert.deepEqual(erreurs, []);
   await onglet.close();
 });
@@ -125,56 +125,4 @@ test('sur téléphone : pas de défilement horizontal de la page, aucune violati
   await sansViolation(onglet);
   assert.deepEqual(erreurs, []);
   await onglet.close();
-});
-
-test('édition : chiffres, vérifications, titre renommé, conflit expliqué', async () => {
-  const { onglet, cadre, erreurs, core } = await ouvrir(navigateur, {
-    projets: PROJETS,
-    page: 'edition',
-    parametre: 'a2',
-  });
-  await cadre.locator('h1', { hasText: 'Verbes irréguliers' }).waitFor();
-  await cadre.getByText('Aucun problème : le paquet peut être publié.').waitFor();
-  await cadre.getByText('6 carte(s), 2 thème(s)').waitFor();
-  await cadre.getByText('4 classique(s), 1 à saisir, 1 à choix').waitFor();
-  await sansViolation(onglet);
-
-  const champ = cadre.getByLabel('Titre du paquet');
-  await champ.fill('Verbes irréguliers, niveau 2');
-  await champ.press('Enter');
-  await cadre.getByRole('status').getByText('Titre enregistré.').waitFor();
-  const enregistre = (await core()).projets.find((p) => p.id === 'a2');
-  assert.equal(enregistre.titre, 'Verbes irréguliers, niveau 2');
-  assert.equal(enregistre.version, 5);
-  assert.deepEqual(enregistre.contenu, exemple, 'contenu inchangé');
-
-  await onglet.evaluate(() => (window.etatCore.conflit = true));
-  await champ.fill('Autre titre');
-  await champ.press('Enter');
-  await cadre.getByRole('status').getByText('modifié ailleurs', { exact: false }).waitFor();
-  assert.deepEqual(erreurs, []);
-  await onglet.close();
-});
-
-test('édition : problèmes bloquants et avertissements listés, paquet introuvable expliqué', async () => {
-  const abime = structuredClone(exemple);
-  abime.cartes[1].acceptees = [];
-  abime.cartes[4].recto.texte = abime.cartes[0].recto.texte;
-  const { onglet, cadre } = await ouvrir(navigateur, {
-    projets: [projet('a3', 'Abîmé', '2026-11-16T12:00:00Z', null, abime)],
-    page: 'edition',
-    parametre: 'a3',
-  });
-  await cadre.getByRole('heading', { name: 'À corriger avant de publier (1)' }).waitFor();
-  await cadre.getByText('Carte à saisir sans réponse acceptée.').waitFor();
-  await cadre.getByRole('heading', { name: 'À vérifier (1)' }).waitFor();
-  await cadre.getByText('Même recto qu’une carte précédente.').waitFor();
-  await sansViolation(onglet);
-  await onglet.close();
-
-  const introuvable = await ouvrir(navigateur, { page: 'edition', parametre: 'zz' });
-  await introuvable.cadre.getByText('Paquet introuvable', { exact: false }).waitFor();
-  await introuvable.cadre.getByRole('button', { name: 'Mes paquets' }).click();
-  await introuvable.cadre.locator('h1', { hasText: 'Mes paquets' }).waitFor();
-  await introuvable.onglet.close();
 });

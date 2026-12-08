@@ -27,3 +27,4 @@ export {
 } from './etat.js';
 export { acceptees, faces, propositions, saisieJuste } from './reponses.js';
 export { alea, entre, melanger, type Alea } from './alea.js';
+export { etatSimule } from './simulation.js';

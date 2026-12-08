@@ -1,5 +1,5 @@
 import { accentLisible } from '../commun/couleur.js';
-import { bouton, el, noeuds } from '../commun/dom.js';
+import { bouton, el, focaliser, noeuds } from '../commun/dom.js';
 import { texteBrut, texteDom } from '../commun/texte.js';
 import { COULEUR_DEFAUT, type Face, type Paquet } from '../format/index.js';
 import {
@@ -20,7 +20,7 @@ import {
  * sauf le résultat de chaque séance pour l'auteur.
  */
 
-export type Envoi = 'envoye' | 'garde' | 'echec';
+export type Envoi = 'envoye' | 'garde' | 'echec' | 'apercu';
 
 export interface Services {
   /** adresse d'un fichier déposé (image, son) */
@@ -167,7 +167,7 @@ export class Jeu {
           'aria-describedby',
           ['erreur-pseudo', this.memoire ? 'aide-pseudo' : ''].join(' ').trim(),
         );
-        champPseudo.focus();
+        focaliser(champPseudo);
         return;
       }
       void this.commencer(mode);
@@ -241,7 +241,7 @@ export class Jeu {
     const confirmation = el('div', { class: 'confirmation', hidden: true });
     const demander = bouton('Tout recommencer', () => {
       confirmation.hidden = false;
-      oui.focus();
+      focaliser(oui);
     });
     const oui = bouton(
       'Oui, effacer ma progression',
@@ -255,7 +255,7 @@ export class Jeu {
         this.etats.set(profil, null);
         confirmation.hidden = true;
         this.annoncer('Progression effacée : toutes les cartes sont de nouveau nouvelles.');
-        demander.focus();
+        focaliser(demander);
         await this.resumer(aReviser);
       },
       { classe: 'danger' },
@@ -268,7 +268,7 @@ export class Jeu {
         oui,
         bouton('Annuler', () => {
           confirmation.hidden = true;
-          demander.focus();
+          focaliser(demander);
         }),
       ),
     );
@@ -415,7 +415,7 @@ export class Jeu {
               { classe: 'principal' },
             );
             actions.replaceChildren(suivante);
-            verso.focus();
+            focaliser(verso);
             return;
           }
           actions.replaceChildren(
@@ -428,15 +428,15 @@ export class Jeu {
             }),
           );
           // la réponse est lue d'abord ; les touches 1, 2 et 3 (ou Tab) mènent aux boutons
-          verso.focus();
+          focaliser(verso);
         },
         { classe: 'principal' },
       );
       retourner.setAttribute('aria-describedby', 'question');
       actions.replaceChildren(retourner);
-      retourner.focus();
+      focaliser(retourner);
     } else if (q.type === 'choix') {
-      (this.racine.querySelector('.options button') as HTMLButtonElement | null)?.focus();
+      focaliser(this.racine.querySelector('.options button') as HTMLButtonElement | null);
     }
   }
 
@@ -508,14 +508,14 @@ export class Jeu {
     formulaire.addEventListener('submit', (evenement) => {
       evenement.preventDefault();
       if (!champ.value.trim()) {
-        champ.focus();
+        focaliser(champ);
         return;
       }
       champ.readOnly = true;
       (formulaire.querySelector('button') as HTMLButtonElement).disabled = true;
       this.corriger(q, { saisie: champ.value }, verso, correction, actions);
     });
-    window.setTimeout(() => champ.focus(), 0);
+    window.setTimeout(() => focaliser(champ), 0);
     return formulaire;
   }
 
@@ -568,7 +568,7 @@ export class Jeu {
     this.montrerVerso(q, verso);
     const continuer = bouton('Continuer', () => this.carte(), { classe: 'principal' });
     actions.replaceChildren(continuer);
-    continuer.focus();
+    focaliser(continuer);
   }
 
   private evaluer(evaluation: Evaluation): void {
@@ -636,7 +636,9 @@ export class Jeu {
           ? 'Résultat gardé sur l’appareil : il sera envoyé au retour du réseau.'
           : envoi === 'echec'
             ? 'Le résultat n’a pas pu être envoyé.'
-            : '';
+            : envoi === 'apercu'
+              ? 'Aperçu : le résultat n’est pas envoyé.'
+              : '';
 
     this.afficher(
       el(
@@ -663,7 +665,7 @@ export class Jeu {
         this.statut,
       ),
     );
-    titreBilan.focus();
+    focaliser(titreBilan);
   }
 
   /** Répartition des cartes dans les boîtes, en tableau (lisible au lecteur d'écran) avec des barres */
@@ -727,7 +729,7 @@ export class Jeu {
 
   private afficher(contenu: HTMLElement, focus = true): void {
     this.racine.replaceChildren(contenu);
-    if (focus) contenu.querySelector<HTMLElement>('h1')?.focus();
+    if (focus) focaliser(contenu.querySelector<HTMLElement>('h1'));
   }
 
   private annoncer(message: string): void {

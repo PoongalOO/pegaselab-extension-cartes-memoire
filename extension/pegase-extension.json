@@ -4,7 +4,7 @@
   "id": "poongaloo/cartes-memoire",
   "nom": "Cartes mémoire",
   "description": "Créer des paquets de cartes de révision (question au recto, réponse au verso), révisés selon la méthode des boîtes de Leitner dans le lecteur de Pégase et dans PégaseLab, même sans réseau.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "auteurs": [
     {
       "nom": "PoongalOO",
@@ -18,20 +18,38 @@
   },
   "dependances": {},
   "permissions": [
-    { "id": "projets:lire", "justification": "Lister les paquets de cartes de la personne connectée." },
+    {
+      "id": "projets:lire",
+      "justification": "Lister les paquets de cartes de la personne connectée."
+    },
     {
       "id": "projets:creer",
       "justification": "Créer un paquet, vide, par copie d'un autre ou par import d'un tableau."
     },
-    { "id": "projets:modifier", "justification": "Enregistrer les cartes, les thèmes et les réglages d'un paquet." },
-    { "id": "projets:supprimer", "justification": "Supprimer un paquet, après confirmation de la personne." },
-    { "id": "fichiers:deposer", "justification": "Déposer les images des cartes." },
-    { "id": "fichiers:medias", "justification": "Déposer les sons des cartes (prononciation, extrait)." },
+    {
+      "id": "projets:modifier",
+      "justification": "Enregistrer les cartes, les thèmes et les réglages d'un paquet."
+    },
+    {
+      "id": "projets:supprimer",
+      "justification": "Supprimer un paquet, après confirmation de la personne."
+    },
+    {
+      "id": "fichiers:deposer",
+      "justification": "Déposer les images des cartes."
+    },
+    {
+      "id": "fichiers:medias",
+      "justification": "Déposer les sons des cartes (prononciation, extrait)."
+    },
     {
       "id": "parcours:publier",
       "justification": "Publier le paquet (code et QR codes) dans le lecteur de Pégase et dans PégaseLab, et le proposer au catalogue public avec sa fiche."
     },
-    { "id": "stockage:prive", "justification": "Garder les préférences de l'éditeur de chaque personne." },
+    {
+      "id": "stockage:prive",
+      "justification": "Garder les préférences de l'éditeur de chaque personne."
+    },
     {
       "id": "ia:completer",
       "justification": "Proposer des cartes à partir d'un texte de cours, avec l'IA que la personne a réglée dans Mon compte (sa clé reste sur Pégase) ; chaque carte est relue avant d'entrer dans le paquet.",
@@ -55,6 +73,13 @@
         "id": "edition",
         "titre": "Édition d'un paquet",
         "fichier": "interface/edition.html",
+        "acces": "valide",
+        "parametre": true
+      },
+      {
+        "id": "apercu",
+        "titre": "Aperçu d'un paquet",
+        "fichier": "interface/apercu.html",
         "acces": "valide",
         "parametre": true
       }

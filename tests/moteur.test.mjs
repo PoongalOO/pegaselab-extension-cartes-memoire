@@ -436,3 +436,16 @@ test('de bout en bout : un élève révise 500 cartes pendant six semaines', () 
   };
   assert.ok(JSON.stringify(etatPlein).length < 64 * 1024, '500 cartes dans les deux sens');
 });
+
+test('aperçu : progression simulée, une question sur six nouvelle, une sur deux à revoir', () => {
+  const p = paquet(12);
+  const maintenant = LE(8);
+  const etat = m.etatSimule(p, maintenant);
+  assert.equal(Object.keys(etat.q).length, 10);
+  assert.ok(Object.values(etat.q).every((s) => s.b >= 1 && s.b <= 5));
+  assert.deepEqual(m.normaliserEtat(etat, new Set(p.cartes.map((c) => c.id))), etat, 'état valide');
+  const { dues, nouvelles } = m.demarrerSeance(p, etat, { mode: 'reviser', maintenant }).aReviser();
+  assert.deepEqual([dues, nouvelles], [5, 2]);
+  const deuxSens = f.normaliser({ ...p, reglages: { sens: 'les-deux' } });
+  assert.equal(Object.keys(m.etatSimule(deuxSens, maintenant).q).length, 20);
+});

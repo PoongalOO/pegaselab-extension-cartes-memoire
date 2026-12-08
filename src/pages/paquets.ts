@@ -1,5 +1,5 @@
 import type { Projet } from '@pegase/extension-sdk';
-import { bouton, el, icone, noeuds } from '../commun/dom.js';
+import { bouton, el, focaliser, icone, noeuds } from '../commun/dom.js';
 import { date, demarrer, expliquer, p, principal } from '../commun/pegase.js';
 import { etatPublication } from '../commun/publication.js';
 import {
@@ -57,7 +57,7 @@ async function supprimer(projet: Projet<Paquet>): Promise<void> {
     await p.projets.supprimer(projet.id); // le Core demande confirmation
     annoncer(`Paquet « ${projet.titre} » supprimé. Ses images et ses sons restent dans votre médiathèque.`);
     await charger();
-    titre.focus();
+    focaliser(titre);
   } catch (erreur) {
     annoncer(expliquer(erreur), true);
   }
@@ -163,8 +163,8 @@ const creation = el(
 function basculerCreation(ouverte: boolean): void {
   creation.hidden = !ouverte;
   boutonNouveau.setAttribute('aria-expanded', String(ouverte));
-  if (ouverte) champTitre.focus();
-  else boutonNouveau.focus();
+  if (ouverte) focaliser(champTitre);
+  else focaliser(boutonNouveau);
 }
 
 creation.addEventListener('submit', async (evenement) => {
@@ -175,7 +175,7 @@ creation.addEventListener('submit', async (evenement) => {
     erreurTitre.hidden = false;
     champTitre.setAttribute('aria-invalid', 'true');
     champTitre.setAttribute('aria-describedby', 'erreur-titre aide-titre');
-    champTitre.focus();
+    focaliser(champTitre);
     return;
   }
   try {

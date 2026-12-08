@@ -30,6 +30,8 @@ function hote() {
     stockageIndisponible: false,
     horsLigne: false,
     liens: [],
+    // fichiers déposés par l'auteur
+    fichiers: [],
   });
   const projets = (window.projetsCore = new Map());
   const cadre = document.querySelector('iframe');
@@ -38,7 +40,7 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '0.2.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '0.3.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
@@ -48,6 +50,11 @@ function hote() {
         ? { joueur: { session: 's1', pseudo: null, parcours: 'ext-essai123' }, horsLigne: etat.horsLigne }
         : {}),
     };
+    // téléchargements permis aux pages des auteurs (Pégase 1.57.0), jamais au joueur
+    cadre.setAttribute(
+      'sandbox',
+      page === 'joueur' ? 'allow-scripts allow-forms' : 'allow-scripts allow-forms allow-downloads',
+    );
     cadre.src = page === 'joueur' ? '/ext/joueur/index.html' : `/ext/interface/${page}.html`;
   };
   window.ajouterProjet = (projet) => projets.set(projet.id, projet);
@@ -70,6 +77,23 @@ function hote() {
       if (etat.conflit || projet.version !== version) return erreur('conflit', 'Version dépassée.');
       Object.assign(projet, { titre, contenu, version: version + 1, modifie: maintenant() });
       return projet;
+    },
+    'fichiers.lister': () => ({ fichiers: etat.fichiers }),
+    'fichiers.deposer': (_p, fichier) => {
+      const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+      const n = etat.fichiers.length + 1;
+      const id = '01JD8Z6Q3K5V7W9X1Y2Z3A4B' + alphabet[Math.floor(n / 32) % 32] + alphabet[n % 32];
+      const depose = {
+        id,
+        type: fichier.type,
+        nature: fichier.type.startsWith('audio/') ? 'audio' : 'image',
+        taille: fichier.size,
+        largeur: 160,
+        hauteur: 90,
+        nom: fichier.name ?? null,
+      };
+      etat.fichiers.unshift(depose);
+      return depose;
     },
     'parcours.lire': () => etat.parcours ?? erreur('introuvable', 'Parcours introuvable.'),
     'resultats.enregistrer': (resultat) => {
@@ -125,7 +149,9 @@ function hote() {
     }
     if (m.type === 'requete') {
       const methode = methodes[m.methode];
-      const resultat = methode ? structuredClone(methode(m.parametres ?? {})) : erreur('methode_inconnue', m.methode);
+      const resultat = methode
+        ? structuredClone(methode(m.parametres ?? {}, m.fichier))
+        : erreur('methode_inconnue', m.methode);
       if (resultat && resultat.ok === false) repondre({ type: 'reponse', id: m.id, ...resultat });
       else repondre({ type: 'reponse', id: m.id, ok: true, resultat });
     }
@@ -177,7 +203,9 @@ export async function ouvrir(
         body: corps,
         headers: {
           'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream',
-          'content-security-policy': CSP,
+          'content-security-policy': chemin.startsWith('/ext/interface/')
+            ? CSP.replace('sandbox allow-scripts allow-forms', 'sandbox allow-scripts allow-forms allow-downloads')
+            : CSP,
           'access-control-allow-origin': '*',
         },
       });

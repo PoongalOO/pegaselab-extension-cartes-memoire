@@ -7,6 +7,16 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
+.icone {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
 html,
 body {
   margin: 0;
@@ -326,4 +336,24 @@ button.eval.su {
 }
 .a-revoir li {
   margin: 4px 0;
+}
+
+/* Aperçu de l'auteur (page de l'éditeur) */
+.barre-apercu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 720px;
+  margin: 0 auto 16px;
+  padding: 8px 12px;
+  border: 2px dashed var(--bord);
+  border-radius: 10px;
+}
+.barre-apercu p {
+  margin: 0;
+}
+.barre-apercu .champ {
+  margin: 0;
 }

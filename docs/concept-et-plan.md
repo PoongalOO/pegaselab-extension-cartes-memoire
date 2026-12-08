@@ -2,7 +2,7 @@
 
 Extension de Pégase `poongaloo/cartes-memoire`, dépôt `pegaselab-extension-cartes-memoire`.
 Document de cadrage du 08/12/2026, mis à jour le même jour avec les décisions du § 11, puis avec le stockage du
-joueur dans Pégase (lot 0 bis), le socle de l'extension (lot 1), le moteur de révision (lot 2) et le joueur (lot 3). Les chemins `front/…`, `public/…` et `docs/…` du
+joueur dans Pégase (lot 0 bis), le socle de l'extension (lot 1), le moteur de révision (lot 2), le joueur (lot 3) et l'éditeur (lot 4). Les chemins `front/…`, `public/…` et `docs/…` du
 § 6.3 sont ceux du dépôt de Pégase.
 
 ## 1. En une phrase
@@ -330,7 +330,7 @@ contrôle `pegase-extension valider`.
 | **1. Socle** (fait le 08/12/2026, version 0.1.0 ; SDK 0.12.0 depuis le lot 2) | Dépôt, manifeste, construction esbuild, SDK 0.11.0 (0.12.0 après le lot 0 bis), intégration continue, « Mes paquets » (créer, lister, copier, supprimer), schéma du format v1 | Extension installable sur un Pégase local ; carte du tableau de bord ; tests du format | 1 semaine |
 | **2. Moteur** (fait le 08/12/2026, [moteur.md](moteur.md)) | Séance, boîtes, retour des cartes ratées, intervalles, comparaison des réponses, propositions des cartes à choix, état sérialisable, bilan | Couverture complète par des tests unitaires, dont une séance jouée de bout en bout | 1 à 2 semaines |
 | **3. Joueur** (fait le 08/12/2026, version 0.2.0 ; essai dans Pégase : joueur en ligne, lecteur web réseau coupé, deux jours plus tard, PégaseLab) | Accueil, trois modes, carte, retournement, réponses au clavier, bilan, `resultats.enregistrer`, hors ligne, progression gardée sur l'appareil (par pseudo), « Tout recommencer » | Paquet joué dans le lecteur web et dans PégaseLab, réseau coupé ; boîtes retrouvées le lendemain ; aucune erreur axe-core | 2 semaines |
-| **4. Éditeur** | Cartes (saisie rapide, thèmes, médias), import texte et CSV, export CSV, réglages de révision, aperçu, vérifications | Un auteur crée un paquet de 30 cartes en moins de 10 minutes, sans aide | 2 à 3 semaines |
+| **4. Éditeur** (fait le 08/12/2026, version 0.3.0, [editeur.md](editeur.md) ; 30 cartes saisies au clavier dans les essais) | Cartes (saisie rapide, thèmes, médias), import texte et CSV, export CSV, réglages de révision, aperçu, vérifications | Un auteur crée un paquet de 30 cartes en moins de 10 minutes, sans aide | 2 à 3 semaines |
 | **5. Publication et résultats** | Publication, QR codes, retrait, page Résultats (cartes qui résistent) | Paquet publié et joué par code ; résultats d'une séance hors ligne reçus au retour du réseau | 1 semaine |
 | **6. IA** | Génération de cartes depuis un texte, relecture et sélection | Cartes proposées conformes au schéma ou erreur claire ; aucune carte ajoutée sans validation de l'auteur | 3 à 5 jours |
 | **7. Recette et diffusion** | Audit RGAA manuel, guide de l'auteur, paquets de démonstration, version 1.0.0, proposition au Store | Grille RGAA sans non-conformité bloquante ; version publiée | 1 à 2 semaines |
