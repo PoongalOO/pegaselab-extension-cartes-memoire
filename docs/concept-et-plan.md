@@ -2,7 +2,7 @@
 
 Extension de Pégase `poongaloo/cartes-memoire`, dépôt `pegaselab-extension-cartes-memoire`.
 Document de cadrage du 08/12/2026, mis à jour le même jour avec les décisions du § 11, puis avec le stockage du
-joueur dans Pégase (lot 0 bis) et le socle de l'extension (lot 1). Les chemins `front/…`, `public/…` et `docs/…` du
+joueur dans Pégase (lot 0 bis), le socle de l'extension (lot 1) et le moteur de révision (lot 2). Les chemins `front/…`, `public/…` et `docs/…` du
 § 6.3 sont ceux du dépôt de Pégase.
 
 ## 1. En une phrase
@@ -131,7 +131,7 @@ suffit d'ouvrir ce mécanisme aux extensions.
 
 **Ce qu'il faut ajouter au Core** (dépendance de la v1, § 12) :
 - méthodes du pont en mode joueur `joueur.etat.lire`, `joueur.etat.ecrire` et `joueur.etat.effacer` : un document
-  JSON de **64 Kio au plus** par parcours, rangé sous la clé `pegase-lecteur-extension:{extension}:{code}:{pseudo}` ;
+  JSON de **64 Kio au plus** par parcours, rangé sous la clé `pegase-joueur-etat:{extension}:{code}:{profil}` (profil : le pseudo) ;
 - implémentées par les **deux hôtes** du joueur : le composant `extension` du lecteur (lecteur web et application
   PégaseLab, qui embarque le lecteur) et `public/js/extensions/pont-hote.js` (joueur ouvert dans le portail par un QR
   code scanné avec l'appareil photo) ;
@@ -154,14 +154,16 @@ Le code de reprise à recopier (envisagé d'abord) est abandonné.
 
 ### 6.4 Interface du moteur
 
-Le moteur est sans DOM, partagé par le joueur et l'aperçu de l'éditeur :
+Le moteur est sans DOM, partagé par le joueur et l'aperçu de l'éditeur ; il est décrit dans [moteur.md](moteur.md)
+(fait le 08/12/2026, lot 2) :
 
 ```ts
-const seance = demarrerSeance(paquet, etat /* null : tout nouveau */, { mode, theme, maintenant, graine });
-seance.carteSuivante();          // carte, sens, propositions (type « choix »)
-seance.repondre(evaluation);     // 'su' | 'presque' | 'pas-su', ou la réponse saisie
-seance.bilan();                  // cartes vues, réussies, montées, descendues, boîtes
-seance.etat();                   // état sérialisable : boîte et date de dernière révision par carte
+const seance = demarrerSeance(paquet, etat /* null : tout nouveau */, { mode, theme, maintenant, graine, anticiper });
+seance.question();               // question en cours : carte, sens, type, faces, propositions (type « choix »)
+seance.repondre(reponse);        // 'su' | 'presque' | 'pas-su', { saisie }, { choix } : correction
+seance.bilan();                  // cartes vues, réussies, montées, descendues, à revoir, boîtes
+seance.resultat();               // pour resultats.enregistrer
+seance.etat();                   // état sérialisable : boîte et jour de dernière révision par question
 ```
 
 ## 7. L'éditeur et le joueur
@@ -324,9 +326,9 @@ contrôle `pegase-extension valider`.
 | Lot | Contenu | Livrable et critères d'acceptation | Charge |
 |---|---|---|---|
 | **0. Cadrage** | Maquettes basse fidélité (liste des cartes, carte au joueur, bilan, aperçu de l'import) | Ce document validé, maquettes relues | 3 jours |
-| **0 bis. Core : stockage du joueur** (dans Pégase ; fait le 08/12/2026 : PoongalOO/pegaselab#218 et SDK 0.12.0, PoongalOO/pegaselab-extension-sdk#12, à fusionner) | `joueur.etat.*` dans le pont, le composant `extension` du lecteur et `pont-hote.js` ; SDK 0.12.0 ; documentation de l'API | État écrit, relu après fermeture et effacé, dans le lecteur web, PégaseLab et le joueur du portail, réseau coupé compris ; navigation privée sans erreur | 1 semaine |
-| **1. Socle** (fait le 08/12/2026, version 0.1.0 ; reste le passage au SDK 0.12.0 une fois publié) | Dépôt, manifeste, construction esbuild, SDK 0.11.0 (0.12.0 après le lot 0 bis), intégration continue, « Mes paquets » (créer, lister, copier, supprimer), schéma du format v1 | Extension installable sur un Pégase local ; carte du tableau de bord ; tests du format | 1 semaine |
-| **2. Moteur** | Séance, boîtes, retour des cartes ratées, intervalles, comparaison des réponses, propositions des cartes à choix, état sérialisable, bilan | Couverture complète par des tests unitaires, dont une séance jouée de bout en bout | 1 à 2 semaines |
+| **0 bis. Core : stockage du joueur** (dans Pégase ; fait le 08/12/2026 : PoongalOO/pegaselab#218 et SDK 0.12.0, PoongalOO/pegaselab-extension-sdk#12, fusionnées, release v0.12.0 publiée) | `joueur.etat.*` dans le pont, le composant `extension` du lecteur et `pont-hote.js` ; SDK 0.12.0 ; documentation de l'API | État écrit, relu après fermeture et effacé, dans le lecteur web, PégaseLab et le joueur du portail, réseau coupé compris ; navigation privée sans erreur | 1 semaine |
+| **1. Socle** (fait le 08/12/2026, version 0.1.0 ; SDK 0.12.0 depuis le lot 2) | Dépôt, manifeste, construction esbuild, SDK 0.11.0 (0.12.0 après le lot 0 bis), intégration continue, « Mes paquets » (créer, lister, copier, supprimer), schéma du format v1 | Extension installable sur un Pégase local ; carte du tableau de bord ; tests du format | 1 semaine |
+| **2. Moteur** (fait le 08/12/2026, [moteur.md](moteur.md)) | Séance, boîtes, retour des cartes ratées, intervalles, comparaison des réponses, propositions des cartes à choix, état sérialisable, bilan | Couverture complète par des tests unitaires, dont une séance jouée de bout en bout | 1 à 2 semaines |
 | **3. Joueur** | Accueil, trois modes, carte, retournement, réponses au clavier, bilan, `resultats.enregistrer`, hors ligne, progression gardée sur l'appareil (par pseudo), « Tout recommencer » | Paquet joué dans le lecteur web et dans PégaseLab, réseau coupé ; boîtes retrouvées le lendemain ; aucune erreur axe-core | 2 semaines |
 | **4. Éditeur** | Cartes (saisie rapide, thèmes, médias), import texte et CSV, export CSV, réglages de révision, aperçu, vérifications | Un auteur crée un paquet de 30 cartes en moins de 10 minutes, sans aide | 2 à 3 semaines |
 | **5. Publication et résultats** | Publication, QR codes, retrait, page Résultats (cartes qui résistent) | Paquet publié et joué par code ; résultats d'une séance hors ligne reçus au retour du réseau | 1 semaine |
