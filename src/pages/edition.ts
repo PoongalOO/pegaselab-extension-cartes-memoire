@@ -7,6 +7,7 @@ import { vueEchange } from '../editeur/echange.js';
 import { vueGeneral, vueRevision } from '../editeur/reglages.js';
 import { vueThemes } from '../editeur/themes.js';
 import { bloquants, vuePublier, type NavigationPublication } from '../editeur/verification.js';
+import { vueIA } from '../editeur/vue-ia.js';
 import { normaliser, type Paquet } from '../format/index.js';
 
 /**
@@ -106,12 +107,13 @@ majCode();
 
 /* Menu et vues */
 
-type Vue = 'cartes' | 'general' | 'themes' | 'echange' | 'revision' | 'publier';
+type Vue = 'cartes' | 'general' | 'themes' | 'echange' | 'ia' | 'revision' | 'publier';
 const VUES: [Vue, () => string, string][] = [
   ['cartes', () => `Cartes (${paquet.cartes.length})`, 'cartes'],
   ['general', () => 'Général', 'general'],
   ['themes', () => `Thèmes (${paquet.themes.length})`, 'themes'],
   ['echange', () => 'Importer et exporter', 'importer'],
+  ['ia', () => 'Proposer avec l’IA', 'ia'],
   ['revision', () => 'Révision', 'revision'],
   [
     'publier',
@@ -123,6 +125,8 @@ const VUES: [Vue, () => string, string][] = [
   ],
 ];
 let vueOuverte: Vue = 'cartes';
+// IA réglée dans Mon compte et permission ia:completer accordée : sinon, la vue « Proposer avec l'IA » reste cachée
+let fournisseurIA = '';
 let carteOuverte: string | null = null;
 const contenu = el('div', { class: 'contenu-vue' });
 const boutons = new Map<Vue, HTMLButtonElement>();
@@ -179,6 +183,8 @@ function ouvrir(vue: Vue, carte: string | null, focus: boolean): void {
         return vueThemes(atelier, navigation);
       case 'echange':
         return vueEchange(atelier, navigation);
+      case 'ia':
+        return vueIA(atelier, navigation, fournisseurIA);
       case 'revision':
         return vueRevision(atelier);
       case 'publier':
@@ -235,3 +241,13 @@ zone.replaceChildren(
   ),
 );
 ouvrir(vueOuverte, null, false);
+const ongletIA = boutons.get('ia')?.parentElement as HTMLElement;
+ongletIA.hidden = true;
+p.ia.disponible().then(
+  (ia) => {
+    if (!ia.disponible) return;
+    fournisseurIA = ia.fournisseur ?? 'votre fournisseur d’IA';
+    ongletIA.hidden = false;
+  },
+  () => undefined,
+);

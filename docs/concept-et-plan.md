@@ -2,7 +2,7 @@
 
 Extension de Pégase `poongaloo/cartes-memoire`, dépôt `pegaselab-extension-cartes-memoire`.
 Document de cadrage du 08/12/2026, mis à jour le même jour avec les décisions du § 11, puis avec le stockage du
-joueur dans Pégase (lot 0 bis), le socle de l'extension (lot 1), le moteur de révision (lot 2), le joueur (lot 3), l'éditeur (lot 4) et la publication avec les résultats (lot 5). Les chemins `front/…`, `public/…` et `docs/…` du
+joueur dans Pégase (lot 0 bis), le socle de l'extension (lot 1), le moteur de révision (lot 2), le joueur (lot 3), l'éditeur (lot 4), la publication avec les résultats (lot 5) et l'aide de l'IA (lot 6). Les chemins `front/…`, `public/…` et `docs/…` du
 § 6.3 sont ceux du dépôt de Pégase.
 
 ## 1. En une phrase
@@ -332,7 +332,7 @@ contrôle `pegase-extension valider`.
 | **3. Joueur** (fait le 08/12/2026, version 0.2.0 ; essai dans Pégase : joueur en ligne, lecteur web réseau coupé, deux jours plus tard, PégaseLab) | Accueil, trois modes, carte, retournement, réponses au clavier, bilan, `resultats.enregistrer`, hors ligne, progression gardée sur l'appareil (par pseudo), « Tout recommencer » | Paquet joué dans le lecteur web et dans PégaseLab, réseau coupé ; boîtes retrouvées le lendemain ; aucune erreur axe-core | 2 semaines |
 | **4. Éditeur** (fait le 08/12/2026, version 0.3.0, [editeur.md](editeur.md) ; 30 cartes saisies au clavier dans les essais) | Cartes (saisie rapide, thèmes, médias), import texte et CSV, export CSV, réglages de révision, aperçu, vérifications | Un auteur crée un paquet de 30 cartes en moins de 10 minutes, sans aide | 2 à 3 semaines |
 | **5. Publication et résultats** (fait le 08/12/2026, version 0.4.0 ; catalogue public et intégration web en plus) | Publication, QR codes, retrait, page Résultats (cartes qui résistent) | Paquet publié et joué par code ; résultats d'une séance hors ligne reçus au retour du réseau | 1 semaine |
-| **6. IA** | Génération de cartes depuis un texte, relecture et sélection | Cartes proposées conformes au schéma ou erreur claire ; aucune carte ajoutée sans validation de l'auteur | 3 à 5 jours |
+| **6. IA** (fait le 08/12/2026, version 0.5.0 ; essayée avec une IA simulée, pas encore avec un vrai fournisseur) | Génération de cartes depuis un texte, relecture et sélection | Cartes proposées conformes au schéma ou erreur claire ; aucune carte ajoutée sans validation de l'auteur | 3 à 5 jours |
 | **7. Recette et diffusion** | Audit RGAA manuel, guide de l'auteur, paquets de démonstration, version 1.0.0, proposition au Store | Grille RGAA sans non-conformité bloquante ; version publiée | 1 à 2 semaines |
 
 **Total indicatif : 10 à 13 semaines** (environ trois mois). Le moteur (lot 2) et le stockage du joueur (lot 0 bis)

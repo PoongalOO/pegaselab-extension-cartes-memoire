@@ -36,6 +36,11 @@ function hote() {
     publicationAcceptee: true,
     permissionResultats: true,
     resultatsAuteur: [],
+    // IA de Mon compte : { disponible, fournisseur }, ou « refuse » (permission ia:completer non accordée)
+    ia: { disponible: false, fournisseur: null },
+    reponseIA: null,
+    erreurIA: null,
+    demandesIA: [],
   });
   const projets = (window.projetsCore = new Map());
   const cadre = document.querySelector('iframe');
@@ -44,7 +49,7 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '0.4.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '0.5.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
@@ -207,6 +212,11 @@ function hote() {
       etat.permissionResultats
         ? { resultats: etat.resultatsAuteur }
         : erreur('permission_refusee', 'Permission refusée.'),
+    'ia.disponible': () => (etat.ia === 'refuse' ? erreur('permission_refusee', 'ia:completer') : etat.ia),
+    'ia.completer': (demande) => {
+      etat.demandesIA.push(demande);
+      return etat.erreurIA ? erreur(etat.erreurIA.code, etat.erreurIA.message) : { resultat: etat.reponseIA };
+    },
     'parcours.lire': () => etat.parcours ?? erreur('introuvable', 'Parcours introuvable.'),
     'resultats.enregistrer': (resultat) => {
       etat.resultats.push(resultat);
@@ -294,6 +304,9 @@ export async function ouvrir(
     horloge = null,
     resultatsAuteur = [],
     permissionResultats = true,
+    ia = { disponible: false, fournisseur: null },
+    reponseIA = null,
+    erreurIA = null,
   } = {},
 ) {
   const contexteNavigateur = await navigateur.newContext({
@@ -337,6 +350,9 @@ export async function ouvrir(
     horsLigne,
     resultatsAuteur,
     permissionResultats,
+    ia,
+    reponseIA,
+    erreurIA,
   });
   for (const projet of projets) await onglet.evaluate((p) => window.ajouterProjet(p), projet);
   await onglet.evaluate(([pg, pa]) => window.ouvrirPage(pg, pa), [page, parametre]);

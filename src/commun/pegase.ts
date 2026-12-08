@@ -30,6 +30,10 @@ export function expliquer(erreur: unknown): string {
       return "Votre espace est plein : supprimez des paquets ou des fichiers, ou demandez plus de place à l'administrateur.";
     case 'debit_depasse':
       return 'Trop de demandes en peu de temps : patientez un instant puis recommencez.';
+    case 'ia_indisponible':
+      return 'Aucune IA n’est réglée ou activée dans Mon compte.';
+    case 'ia_echec':
+      return `L’IA n’a pas répondu correctement : ${erreur.message}`;
     default:
       return erreur.message;
   }

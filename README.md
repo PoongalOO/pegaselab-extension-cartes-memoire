@@ -13,8 +13,8 @@ le format du contenu dans [docs/format-v1.md](docs/format-v1.md).
 
 ## État
 
-Version 0.4.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3), **éditeur** (lot 4), **publication et
-résultats** (lot 5).
+Version 0.5.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3), **éditeur** (lot 4), **publication et
+résultats** (lot 5), **aide de l'IA** (lot 6).
 
 - page « Mes paquets » : créer un paquet, lister, copier, supprimer ;
 - format v1 du contenu, sa normalisation et ses vérifications ;
@@ -35,7 +35,11 @@ résultats** (lot 5).
 - **publication et résultats** (lot 5) : « Vérifier et publier » (code, QR codes, nouvelle version, catalogue public,
   intégration web, retrait) ; page Résultats de l'auteur (cartes qui résistent, boîtes des élèves, défis, séances).
 
-L'aide de l'IA, puis la recette d'accessibilité et la diffusion suivent (lots 6 et 7).
+- **aide de l'IA** (lot 6) : « Proposer avec l'IA » propose des cartes à partir d'un texte de cours, avec l'IA réglée
+  dans Mon compte (permission facultative `ia:completer`) ; l'auteur les relit, les corrige et les coche avant de les
+  ajouter.
+
+La recette d'accessibilité et la diffusion suivent (lot 7).
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
 portail/tests/navigateur/essai.sh cartes-memoire` (joueur en ligne, lecteur web réseau coupé, progression retrouvée
