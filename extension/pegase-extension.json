@@ -4,7 +4,7 @@
   "id": "poongaloo/cartes-memoire",
   "nom": "Cartes mémoire",
   "description": "Créer des paquets de cartes de révision (question au recto, réponse au verso), révisés selon la méthode des boîtes de Leitner dans le lecteur de Pégase et dans PégaseLab, même sans réseau.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "auteurs": [
     {
       "nom": "PoongalOO",
@@ -80,6 +80,13 @@
         "id": "apercu",
         "titre": "Aperçu d'un paquet",
         "fichier": "interface/apercu.html",
+        "acces": "valide",
+        "parametre": true
+      },
+      {
+        "id": "resultats",
+        "titre": "Résultats d'un paquet",
+        "fichier": "interface/resultats.html",
         "acces": "valide",
         "parametre": true
       }

@@ -32,6 +32,10 @@ function hote() {
     liens: [],
     // fichiers déposés par l'auteur
     fichiers: [],
+    // publication confirmée par la page hôte, résultats lus par l'auteur
+    publicationAcceptee: true,
+    permissionResultats: true,
+    resultatsAuteur: [],
   });
   const projets = (window.projetsCore = new Map());
   const cadre = document.querySelector('iframe');
@@ -40,7 +44,7 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '0.3.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '0.4.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
@@ -95,6 +99,114 @@ function hote() {
       etat.fichiers.unshift(depose);
       return depose;
     },
+    // publication, catalogue, intégration web, retrait, résultats (repris du faux Core d'Escape Place)
+    'projets.publier': ({ id, acces, vignette }) => {
+      const projet = projets.get(id);
+      if (!projet) return erreur('introuvable', 'Projet introuvable.');
+      if (!etat.publicationAcceptee) return erreur('annule_par_utilisateur', 'Annulé.');
+      const version = (projet.publication?.version ?? 0) + 1;
+      etat.acces = acces ?? [];
+      etat.vignette = vignette;
+      projet.publication = {
+        code: 'ext-essai123',
+        version,
+        publie: maintenant(),
+        adresse: 'http://pegase.test/extensions/joueur/ext-essai123',
+        codes_qr: 'http://pegase.test/extensions/parcours/ext-essai123/codes',
+        vignette: vignette ?? null,
+        // choix gardés d'une publication à la suivante, comme le vrai Core
+        ...(projet.publication && !projet.publication.retrait
+          ? {
+              integration_web: projet.publication.integration_web,
+              au_catalogue: projet.publication.au_catalogue,
+            }
+          : {}),
+        ...(projet.publication?.fiche_catalogue ? { fiche_catalogue: projet.publication.fiche_catalogue } : {}),
+      };
+      return projet.publication;
+    },
+    // catalogue public (Pégase 1.58.0) : fiche contrôlée, intégration web activée, fiches reçues gardées
+    'catalogue.listes': () => ({
+      categories: [
+        { valeur: 3, libelle: 'Histoire' },
+        { valeur: 12, libelle: 'Sciences' },
+      ],
+      niveaux: [
+        { valeur: 2, libelle: 'Primaire' },
+        { valeur: 3, libelle: 'Collège' },
+      ],
+      classes: [{ valeur: 9, libelle: '6e' }],
+      licences: [
+        { valeur: 1, libelle: 'CC BY' },
+        { valeur: 7, libelle: 'Licence personnelle' },
+      ],
+    }),
+    'projets.cataloguer': ({ id, catalogue, fiche }) => {
+      const projet = projets.get(id);
+      if (!projet?.publication || projet.publication.retrait)
+        return erreur('invalide', 'Publiez ce parcours avant de le proposer au catalogue.');
+      if (!etat.publicationAcceptee) return erreur('annule_par_utilisateur', 'Annulé.');
+      if (catalogue) {
+        if (!fiche?.description || !fiche.categories.length || !fiche.niveaux.length || !fiche.cgu)
+          return erreur('invalide', 'Fiche du catalogue incomplète.');
+        (etat.fiches ??= []).push(fiche);
+        Object.assign(projet.publication, { fiche_catalogue: fiche, integration_web: true });
+      }
+      projet.publication.au_catalogue = catalogue === true;
+      return projet.publication;
+    },
+    // intégration web (Pégase 1.55.0) : choix gardé dans la publication, codes à copier quand il est fait
+    'projets.integrer': ({ id, web }) => {
+      const projet = projets.get(id);
+      if (!projet?.publication) return erreur('introuvable', "Ce projet n'est pas publié.");
+      if (web && projet.publication.retrait)
+        return erreur(
+          'invalide',
+          "Ce parcours est retiré : publiez-le de nouveau avant de l'intégrer dans d'autres sites.",
+        );
+      const code = projet.publication.code;
+      const carte = `http://pegase.test/carte/${code}`;
+      delete projet.publication.integration;
+      Object.assign(
+        projet.publication,
+        { integration_web: web === true },
+        web
+          ? {
+              integration: {
+                spip: `<pegase|code=${code}>`,
+                wordpress: `[pegase code="${code}"]`,
+                moodle: `[pegase code=${code}]`,
+                carte,
+                iframe: `<iframe src="${carte}" title="Parcours PégaseLab ${code}" width="640" height="600"></iframe>`,
+              },
+            }
+          : {},
+      );
+      return projet.publication;
+    },
+    'projets.integrations': () => ({
+      parties: 3,
+      sites: [
+        { site: 'ent.example', parties: 2, dernierePartie: maintenant() },
+        { site: null, parties: 1, dernierePartie: maintenant() },
+      ],
+    }),
+    'projets.depublier': ({ id }) => {
+      const projet = projets.get(id);
+      if (!projet?.publication) return erreur('introuvable', 'Parcours introuvable.');
+      Object.assign(projet.publication, { retrait: 'depublie', retire: maintenant(), au_catalogue: false });
+      return projet.publication;
+    },
+    'projets.desinstaller': ({ id }) => {
+      const projet = projets.get(id);
+      if (!projet?.publication) return erreur('introuvable', 'Parcours introuvable.');
+      Object.assign(projet.publication, { retrait: 'desinstalle', retire: maintenant(), au_catalogue: false });
+      return projet.publication;
+    },
+    'resultats.lister': () =>
+      etat.permissionResultats
+        ? { resultats: etat.resultatsAuteur }
+        : erreur('permission_refusee', 'Permission refusée.'),
     'parcours.lire': () => etat.parcours ?? erreur('introuvable', 'Parcours introuvable.'),
     'resultats.enregistrer': (resultat) => {
       etat.resultats.push(resultat);
@@ -180,6 +292,8 @@ export async function ouvrir(
     stockageIndisponible = false,
     horsLigne = false,
     horloge = null,
+    resultatsAuteur = [],
+    permissionResultats = true,
   } = {},
 ) {
   const contexteNavigateur = await navigateur.newContext({
@@ -216,7 +330,14 @@ export async function ouvrir(
   // horloge maîtrisée (jour de la séance, chronomètre) : installée avant le chargement, dans l'iframe aussi
   if (horloge) await onglet.clock.install({ time: horloge });
   await onglet.goto(`${ORIGINE}/`);
-  await onglet.evaluate((o) => Object.assign(window.etatCore, o), { parcours, etats, stockageIndisponible, horsLigne });
+  await onglet.evaluate((o) => Object.assign(window.etatCore, o), {
+    parcours,
+    etats,
+    stockageIndisponible,
+    horsLigne,
+    resultatsAuteur,
+    permissionResultats,
+  });
   for (const projet of projets) await onglet.evaluate((p) => window.ajouterProjet(p), projet);
   await onglet.evaluate(([pg, pa]) => window.ouvrirPage(pg, pa), [page, parametre]);
   const cadre = onglet.frameLocator('iframe');

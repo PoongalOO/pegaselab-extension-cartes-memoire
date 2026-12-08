@@ -434,7 +434,6 @@ tbody th {
     padding: 18px 16px 32px;
   }
 }
-/* titre de la vue centré et à la couleur de l'escape, comme dans le jeu de piste */
 /* titre de la vue centré et à la couleur du paquet, comme dans le jeu de piste */
 .vue > h2#titre-vue {
   text-align: center;
@@ -633,4 +632,156 @@ button:disabled {
   .grille-intervalles {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Publication, catalogue public, intégration web, résultats (repris d’Escape Place) */
+.champ-case {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.champ-case input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.champ-case .aide {
+  flex-basis: 100%;
+}
+.groupe {
+  /* un fieldset prend par défaut la largeur de son contenu le plus large : il suit ici celle de la page */
+  min-width: 0;
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  padding: 6px 14px 8px;
+  margin: 0 0 14px;
+}
+.groupe legend {
+  font-weight: 700;
+  color: var(--accent-fonce);
+  padding: 0 6px;
+}
+.code-parcours {
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.retrait {
+  margin-top: 18px;
+}
+.chiffres-resultats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.chiffre {
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--fond);
+}
+.chiffre dt {
+  font-size: 14px;
+  color: var(--discret);
+}
+.chiffre dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-fonce);
+}
+/* Intégration web du paquet publié (Pégase 1.55.0) */
+.integration {
+  margin: 1.5rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid #dfe3f0;
+}
+.integration h3 {
+  margin: 0 0 0.5rem;
+}
+.integration-case {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.integration-case input {
+  margin-top: 0.3rem;
+  flex: none;
+}
+.integration-codes {
+  margin-top: 0.75rem;
+}
+.integration-code h4 {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 1rem;
+}
+.integration-code p {
+  margin: 0 0 0.3rem;
+}
+.integration-ligne {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.integration-ligne textarea {
+  flex: 1;
+  resize: vertical;
+  font:
+    0.9rem/1.4 ui-monospace,
+    monospace;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #dfe3f0;
+  border-radius: 6px;
+  background: #f8f9fc;
+}
+/* Catalogue public (1.13.0, Pégase 1.58.0) : fiche du parcours */
+.catalogue {
+  margin: 24px 0;
+  padding: 4px 18px 18px;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--fond);
+  max-width: 860px;
+}
+.fiche-catalogue {
+  display: grid;
+  gap: 12px;
+}
+.fiche-catalogue textarea,
+.fiche-catalogue input[type='text'],
+.fiche-catalogue select {
+  width: 100%;
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid var(--bord-champ);
+  border-radius: 8px;
+  background: #ffffff;
+}
+.cases-catalogue .cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 4px 14px;
+}
+.cases-catalogue .case {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.cases-catalogue .case label {
+  font-weight: 400;
+}
+.cases-catalogue[aria-invalid='true'],
+.fiche-catalogue [aria-invalid='true'] {
+  border-color: var(--rouge);
+  border-width: 2px;
+}
+.erreurs-fiche {
+  border-left: 4px solid var(--rouge);
+  padding: 4px 12px;
+  background: #fef3f2;
+  border-radius: 0 8px 8px 0;
+}
+.erreurs-fiche a {
+  color: var(--rouge);
 }

@@ -13,7 +13,7 @@ modifié dans un autre onglet) affiche « Recharger », un espace plein affiche 
 | Thèmes | ajout, renommage, ordre, suppression avec « Annuler » (les cartes passent sans thème) |
 | Importer et exporter | lignes collées depuis un tableur ou fichier CSV (UTF-8 ou Windows-1252), aperçu (en-tête reconnu, thèmes créés, lignes ignorées) puis ajout à la fin du paquet ; export CSV (point-virgule, BOM) |
 | Révision | type par défaut, sens, cartes et nouvelles cartes par séance, intervalles des boîtes (trois préréglages ou personnalisés), modes (au moins un), progression gardée, pseudo, chronomètre du défi |
-| Vérifier | problèmes bloquants et avertissements (`verifier()`), chacun avec « Modifier » vers sa carte ; le nombre à corriger est dans le menu |
+| Vérifier et publier | problèmes bloquants et avertissements (`verifier()`), chacun avec « Modifier » vers sa carte (le nombre à corriger est dans le menu) ; publication (code `ext-…`, nouvelle version avec le même code, joueur, page des QR codes à imprimer), catalogue public avec sa fiche, intégration web, retrait (dépublier, désinstaller des appareils), lien vers les résultats ; le Core confirme chaque publication et chaque retrait. Le bouton « Publier » du bandeau ouvre cette vue |
 
 **Aperçu** (`apercu/{paquet}`, `src/pages/apercu.ts`) : le joueur avec le contenu enregistré, comme un élève qui
 commence ou qui a déjà révisé (progression simulée par `etatSimule()` : cartes réparties dans les boîtes, une sur deux
@@ -21,3 +21,12 @@ commence ou qui a déjà révisé (progression simulée par `etatSimule()` : car
 
 Format des tableaux importés et exportés : `src/format/csv.ts` (colonnes recto, verso, thème, réponses acceptées
 séparées par « | », pour aller plus loin ; en-tête reconnu à ses noms, dans n'importe quel ordre).
+
+**Résultats** (`resultats/{paquet}`, `src/pages/resultats.ts`, calculs dans `src/editeur/statistiques.ts`) :
+séances, élèves (pseudos), durée médiane, séances par mode ; **cartes qui résistent** (posées dans au moins deux
+séances et pas sues du premier coup au moins une fois, de la plus ratée à la moins ratée) ; boîtes des élèves
+(dernière séance de révision de chaque pseudo, additionnées) ; défis (score médian) ; tableau des séances par date.
+Aucun classement entre élèves. Sans la permission facultative `resultats:lire`, la page l'explique.
+
+Limite connue : le Core garde une ligne de résultat par session de jeu (une ouverture du joueur) et la met à jour ;
+quand un élève enchaîne plusieurs séances sans fermer le joueur, seule la dernière est gardée.

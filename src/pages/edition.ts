@@ -2,17 +2,17 @@ import type { Projet } from '@pegase/extension-sdk';
 import { bouton, el, focaliser, icone } from '../commun/dom.js';
 import { demarrer, expliquer, p, principal } from '../commun/pegase.js';
 import { Atelier, type EtatEnregistrement } from '../editeur/atelier.js';
-import { vueCarte, vueCartes, type Navigation } from '../editeur/cartes.js';
+import { vueCarte, vueCartes } from '../editeur/cartes.js';
 import { vueEchange } from '../editeur/echange.js';
 import { vueGeneral, vueRevision } from '../editeur/reglages.js';
 import { vueThemes } from '../editeur/themes.js';
-import { bloquants, vueVerification } from '../editeur/verification.js';
+import { bloquants, vuePublier, type NavigationPublication } from '../editeur/verification.js';
 import { normaliser, type Paquet } from '../format/index.js';
 
 /**
  * Éditeur d'un paquet (paramètre d'adresse : identifiant du projet), organisé comme l'éditeur du jeu de piste : bandeau
- * (titre, code, enregistrement, Mes paquets, Aperçu), menu à gauche (Cartes, Général, Thèmes, Importer et exporter,
- * Révision, Vérifier), vue à droite. Chaque modification est enregistrée automatiquement.
+ * (titre, code, enregistrement, Mes paquets, Aperçu, Publier), menu à gauche (Cartes, Général, Thèmes, Importer et
+ * exporter, Révision, Vérifier et publier), vue à droite. Chaque modification est enregistrée automatiquement.
  */
 const contexte = await demarrer();
 const zone = principal();
@@ -106,7 +106,7 @@ majCode();
 
 /* Menu et vues */
 
-type Vue = 'cartes' | 'general' | 'themes' | 'echange' | 'revision' | 'verifier';
+type Vue = 'cartes' | 'general' | 'themes' | 'echange' | 'revision' | 'publier';
 const VUES: [Vue, () => string, string][] = [
   ['cartes', () => `Cartes (${paquet.cartes.length})`, 'cartes'],
   ['general', () => 'Général', 'general'],
@@ -114,10 +114,10 @@ const VUES: [Vue, () => string, string][] = [
   ['echange', () => 'Importer et exporter', 'importer'],
   ['revision', () => 'Révision', 'revision'],
   [
-    'verifier',
+    'publier',
     () => {
       const n = bloquants(atelier);
-      return n ? `Vérifier (${n} à corriger)` : 'Vérifier';
+      return n ? `Vérifier et publier (${n} à corriger)` : 'Vérifier et publier';
     },
     'verifier',
   ],
@@ -155,9 +155,11 @@ function majMenu(): void {
   }
 }
 
-const navigation: Navigation = {
+const navigation: NavigationPublication = {
   ouvrirCarte: (id) => ouvrir('cartes', id, true),
   maj: majMenu,
+  resultats: () => void quitter(() => p.naviguer('resultats', atelier.projet.id)),
+  publie: majCode,
 };
 
 function ouvrir(vue: Vue, carte: string | null, focus: boolean): void {
@@ -179,8 +181,8 @@ function ouvrir(vue: Vue, carte: string | null, focus: boolean): void {
         return vueEchange(atelier, navigation);
       case 'revision':
         return vueRevision(atelier);
-      case 'verifier':
-        return vueVerification(atelier, navigation);
+      case 'publier':
+        return vuePublier(atelier, navigation);
     }
   })();
   contenu.replaceChildren(element);
@@ -218,9 +220,13 @@ zone.replaceChildren(
         el('p', { class: 'enregistrement' }, etatVisible, etatAnnonce, recharger),
         bouton('Mes paquets', () => void quitter(() => p.naviguer('paquets')), { icone: 'retour' }),
         bouton('Aperçu', () => void quitter(() => p.naviguer('apercu', atelier.projet.id)), {
-          classe: 'principal',
           icone: 'apercu',
           precision: 'comme un élève',
+        }),
+        bouton('Publier', () => ouvrir('publier', null, true), {
+          classe: 'principal',
+          icone: 'verifier',
+          precision: '(ouvre « Vérifier et publier »)',
         }),
       ),
     ),

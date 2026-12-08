@@ -150,7 +150,7 @@ test('fiche d’une carte : texte, type à saisir et réponses, choix, thème, p
   await cadre.locator('.face-edition.recto img.miniature').waitFor();
   p = await enregistre(onglet, (x) => x.contenu.cartes[0].recto.image);
   assert.equal(p.contenu.cartes[0].recto.image.fichier, (await core()).fichiers[0].id);
-  await cadre.getByRole('button', { name: 'Vérifier' }).click();
+  await cadre.locator('#onglet-publier').click();
   await cadre.getByText("L'image du recto n'a pas de texte alternatif", { exact: false }).waitFor();
   await cadre.getByRole('button', { name: 'Modifier Carte 1 (« Capitale de la Suède »)' }).click();
   await cadre.getByLabel('Texte alternatif (ce que montre l’image)').fill('Drapeau bleu à croix jaune');

@@ -1,19 +1,46 @@
-import { bouton, el } from '../commun/dom.js';
+import type { Publication } from '@pegase/extension-sdk';
+import { bouton, el, remplacer } from '../commun/dom.js';
+import { date, expliquer, p } from '../commun/pegase.js';
+import { etatPublication } from '../commun/publication.js';
 import { verifier, type Probleme } from '../format/index.js';
 import type { Atelier } from './atelier.js';
-import { titreVue } from './champs.js';
 import type { Navigation } from './cartes.js';
+import { blocCatalogue } from './catalogue.js';
+import { titreVue } from './champs.js';
+import { blocIntegration } from './integration.js';
 
-/** Vérifier : problèmes bloquants et avertissements avant publication, chacun menant à sa carte */
-export function vueVerification(atelier: Atelier, nav: Navigation): HTMLElement {
+export interface NavigationPublication extends Navigation {
+  /** page Résultats du paquet */
+  resultats: () => void;
+  /** publication changée (bandeau : code et version) */
+  publie: () => void;
+}
+
+/**
+ * Vérifier et publier : problèmes bloquants et avertissements (chacun mène à sa carte), publication (code `ext-…`, page
+ * des QR codes à imprimer, joueur), catalogue public avec sa fiche, intégration web, retrait (dépublier, désinstaller
+ * des appareils), accès aux résultats. Le Core confirme chaque publication et chaque retrait.
+ */
+export function vuePublier(atelier: Atelier, nav: NavigationPublication): HTMLElement {
   const problemes = verifier(atelier.paquet);
+  const nombreBloquants = problemes.filter((x) => x.gravite === 'bloquant').length;
+  const statut = el('p', { class: 'statut', role: 'status' });
+  const etatPublie = el('p', { class: 'statut-publication' });
+  const details = el('div', { class: 'details-publication' });
+  const zoneCatalogue = el('div', { class: 'zone-catalogue' });
+  const zoneIntegration = el('div', { class: 'zone-integration' });
+  const annoncer = (message: string, erreur = false): void => {
+    statut.textContent = message;
+    statut.classList.toggle('alerte', erreur);
+  };
+
   const liste = (gravite: Probleme['gravite'], titre: string): HTMLElement | null => {
     const choisis = problemes.filter((x) => x.gravite === gravite);
     if (choisis.length === 0) return null;
     return el(
       'div',
       {},
-      el('h3', { texte: `${titre} (${choisis.length})` }),
+      el('h4', { texte: `${titre} (${choisis.length})` }),
       el(
         'ul',
         { class: 'problemes' },
@@ -35,19 +62,164 @@ export function vueVerification(atelier: Atelier, nav: Navigation): HTMLElement 
       ),
     );
   };
-  return el(
+
+  /** Appel au Core (il demande confirmation) puis état à jour ; refus de l'auteur annoncé sans alarme */
+  const agir = async (action: () => Promise<Publication>, message: (pub: Publication) => string): Promise<void> => {
+    if (!(await atelier.enregistrer())) {
+      annoncer("Le paquet n'est pas enregistré : réessayez dans un instant.", true);
+      return;
+    }
+    try {
+      const publication = await action();
+      atelier.projet = { ...atelier.projet, publication };
+      if (!publication.retrait) atelier.projet.modifie = publication.publie;
+      afficher();
+      nav.publie();
+      annoncer(message(publication));
+    } catch (erreur) {
+      annoncer(expliquer(erreur), true);
+    }
+  };
+
+  const publier = bouton(
+    'Publier',
+    () =>
+      void agir(
+        () => p.projets.publier(atelier.projet.id),
+        (pub) => `Paquet publié : code ${pub.code}, version ${pub.version}.`,
+      ),
+    { classe: 'principal' },
+  );
+  publier.id = 'publier';
+  publier.disabled = nombreBloquants > 0;
+  if (nombreBloquants > 0) publier.setAttribute('aria-describedby', 'publication-impossible');
+  const ouvrirJoueur = bouton('Ouvrir le joueur', () => {
+    if (atelier.projet.publication?.adresse) p.ouvrirLien(atelier.projet.publication.adresse);
+  });
+  const imprimer = bouton('Page des QR codes à imprimer', () => {
+    if (atelier.projet.publication?.codes_qr) p.ouvrirLien(atelier.projet.publication.codes_qr);
+  });
+  const resultats = bouton('Résultats des élèves', () => nav.resultats());
+  const depublier = bouton(
+    'Dépublier',
+    () =>
+      void agir(
+        () => p.projets.depublier(atelier.projet.id),
+        () => 'Paquet dépublié : il ne peut plus être téléchargé ni révisé en ligne.',
+      ),
+    { classe: 'danger' },
+  );
+  const desinstaller = bouton(
+    'Désinstaller des appareils',
+    () =>
+      void agir(
+        () => p.projets.desinstaller(atelier.projet.id),
+        () => 'Paquet désinstallé : il sera effacé des appareils à leur prochaine connexion.',
+      ),
+    { classe: 'danger' },
+  );
+  const retrait = el(
+    'div',
+    { class: 'retrait' },
+    el('h3', { texte: 'Retrait' }),
+    el('p', {
+      class: 'aide discret',
+      texte:
+        '« Dépublier » : le paquet ne peut plus être téléchargé ni révisé en ligne ; les appareils qui l’ont gardé le révisent encore. « Désinstaller des appareils » : en plus, il est effacé du lecteur et de PégaseLab à leur prochaine connexion. Une nouvelle publication le rétablit avec le même code.',
+    }),
+    el('div', { class: 'actions' }, depublier, desinstaller),
+  );
+
+  function afficher(): void {
+    const pub = atelier.projet.publication;
+    const etat = etatPublication(pub, atelier.projet.modifie);
+    etatPublie.textContent = `${etat.libelle}${etat.detail ? ` (${etat.detail})` : ''}`;
+    const libelle = !pub ? 'Publier' : pub.retrait ? 'Publier de nouveau' : 'Publier la nouvelle version';
+    publier.replaceChildren(libelle);
+    const enLigne = Boolean(pub && !pub.retrait);
+    ouvrirJoueur.hidden = !enLigne || !pub?.adresse;
+    imprimer.hidden = !enLigne || !pub?.codes_qr;
+    depublier.hidden = !enLigne;
+    desinstaller.hidden = !pub || pub.retrait === 'desinstalle';
+    resultats.hidden = !pub;
+    retrait.hidden = !pub || pub.retrait === 'desinstalle';
+    remplacer(
+      details,
+      pub ? el('p', {}, 'Code du parcours : ', el('strong', { class: 'code-parcours', texte: pub.code })) : null,
+      enLigne && pub?.adresse
+        ? el('p', { class: 'adresse-joueur', texte: `Adresse du joueur : ${pub.adresse}` })
+        : null,
+      pub?.retrait
+        ? el('p', {
+            class: 'information',
+            texte: `Retiré le ${date(pub.retire ?? pub.publie)}. Une nouvelle publication le rétablit, avec le même code.`,
+          })
+        : null,
+    );
+    remplacer(
+      zoneCatalogue,
+      blocCatalogue({
+        projet: atelier.projet.id,
+        paquet: atelier.paquet,
+        publication: pub,
+        enregistrer: () => atelier.enregistrer(),
+        changer: (nouvelle) => {
+          atelier.projet = { ...atelier.projet, publication: nouvelle };
+          afficher();
+        },
+      }),
+    );
+    remplacer(
+      zoneIntegration,
+      blocIntegration({
+        pegase: p,
+        projet: atelier.projet.id,
+        publication: pub,
+        nom: 'le paquet',
+        expliquer,
+        changer: (nouvelle) => {
+          atelier.projet = { ...atelier.projet, publication: nouvelle };
+          afficher();
+        },
+      }),
+    );
+  }
+  afficher();
+
+  const vue = el(
     'div',
     { class: 'vue' },
-    titreVue('Vérifier'),
+    titreVue('Vérifier et publier'),
+    el('h3', { texte: 'Vérifications' }),
     problemes.length === 0
       ? el('p', { class: 'succes', texte: 'Aucun problème : le paquet peut être publié.' })
       : el('div', {}, liste('bloquant', 'À corriger avant de publier'), liste('avertissement', 'À vérifier')),
+    el('h3', { texte: 'Publication' }),
     el('p', {
-      class: 'information',
+      class: 'aide discret',
       texte:
-        'La publication (code et QR codes) arrive dans une prochaine version de l’extension. En attendant, l’aperçu permet d’essayer le paquet comme un élève.',
+        'Publié, le paquet reçoit un code et des QR codes : les élèves le révisent dans le lecteur de Pégase et dans PégaseLab, même sans réseau. Après une modification, publiez la nouvelle version : le code ne change pas.',
     }),
+    etatPublie,
+    details,
+    el('div', { class: 'actions' }, publier, ouvrirJoueur, imprimer, resultats),
+    nombreBloquants > 0
+      ? el('p', {
+          id: 'publication-impossible',
+          class: 'discret',
+          texte: 'Corrigez les problèmes bloquants avant de publier.',
+        })
+      : null,
+    statut,
+    zoneCatalogue,
+    zoneIntegration,
+    retrait,
   );
+  // état de la publication tenu à jour après chaque enregistrement (« modifié depuis : à republier »)
+  atelier.surEnregistrement((etat) => {
+    if (etat === 'enregistre' && vue.isConnected) afficher();
+  });
+  return vue;
 }
 
 /** Nombre de problèmes bloquants, montré dans le menu */

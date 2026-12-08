@@ -13,7 +13,8 @@ le format du contenu dans [docs/format-v1.md](docs/format-v1.md).
 
 ## État
 
-Version 0.3.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3) et **éditeur** (lot 4).
+Version 0.4.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3), **éditeur** (lot 4), **publication et
+résultats** (lot 5).
 
 - page « Mes paquets » : créer un paquet, lister, copier, supprimer ;
 - format v1 du contenu, sa normalisation et ses vérifications ;
@@ -31,7 +32,10 @@ Version 0.3.0 : **socle** (lot 1), **moteur** (lot 2), **joueur** (lot 3) et **�
   pour aller plus loin), thèmes, import d'un tableau collé ou d'un fichier CSV avec aperçu, export CSV, réglages de
   révision, vérifications avant publication, enregistrement automatique, aperçu comme un élève.
 
-La publication depuis l'éditeur et la page Résultats, puis l'aide de l'IA suivent (lots 5 à 7).
+- **publication et résultats** (lot 5) : « Vérifier et publier » (code, QR codes, nouvelle version, catalogue public,
+  intégration web, retrait) ; page Résultats de l'auteur (cartes qui résistent, boîtes des élèves, défis, séances).
+
+L'aide de l'IA, puis la recette d'accessibilité et la diffusion suivent (lots 6 et 7).
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
 portail/tests/navigateur/essai.sh cartes-memoire` (joueur en ligne, lecteur web réseau coupé, progression retrouvée
@@ -44,6 +48,7 @@ deux jours plus tard, PégaseLab s'il est compilé ; le paquet d'essai est const
 | `paquets` (carte « Cartes mémoire » du tableau de bord) | compte validé | Mes paquets : créer, lister, copier, supprimer |
 | `edition/{paquet}` | compte validé | Éditeur d'un paquet |
 | `apercu/{paquet}` | compte validé | Aperçu du paquet comme un élève (rien n'est envoyé ni gardé) |
+| `resultats/{paquet}` | compte validé | Résultats des élèves (permission facultative `resultats:lire`) |
 | joueur | joueurs, sans compte | Paquet publié (lecteur, PégaseLab, hors ligne) |
 
 ## Exigences
