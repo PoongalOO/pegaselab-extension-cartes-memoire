@@ -23,6 +23,13 @@ function hote() {
     suppressionAcceptee: true,
     conflit: false,
     suivant: 1,
+    // joueur : parcours publié, résultats reçus, état gardé « sur l'appareil » (par profil), lecteur hors ligne
+    parcours: null,
+    resultats: [],
+    etats: {},
+    stockageIndisponible: false,
+    horsLigne: false,
+    liens: [],
   });
   const projets = (window.projetsCore = new Map());
   const cadre = document.querySelector('iframe');
@@ -31,18 +38,22 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '0.1.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '0.2.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
       parametre,
       langue: 'fr',
+      ...(page === 'joueur'
+        ? { joueur: { session: 's1', pseudo: null, parcours: 'ext-essai123' }, horsLigne: etat.horsLigne }
+        : {}),
     };
-    cadre.src = `/ext/interface/${page}.html`;
+    cadre.src = page === 'joueur' ? '/ext/joueur/index.html' : `/ext/interface/${page}.html`;
   };
   window.ajouterProjet = (projet) => projets.set(projet.id, projet);
 
   const erreur = (code, message) => ({ ok: false, erreur: { code, message } });
+  const cleProfil = (profil) => (profil ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
   const maintenant = () => new Date().toISOString();
   const methodes = {
     'projets.lister': () => ({ projets: [...projets.values()] }),
@@ -59,6 +70,36 @@ function hote() {
       if (etat.conflit || projet.version !== version) return erreur('conflit', 'Version dépassée.');
       Object.assign(projet, { titre, contenu, version: version + 1, modifie: maintenant() });
       return projet;
+    },
+    'parcours.lire': () => etat.parcours ?? erreur('introuvable', 'Parcours introuvable.'),
+    'resultats.enregistrer': (resultat) => {
+      etat.resultats.push(resultat);
+      return { enregistre: true };
+    },
+    // image de remplacement (data: est permis aux images par la politique du Core)
+    'fichiers.adresse': ({ id }) => ({
+      adresse:
+        'data:image/svg+xml,' +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#5a6b7d"/><text x="8" y="50" fill="#fff" font-size="12">${id.slice(-4)}</text></svg>`,
+        ),
+      expire: '2099-01-01T00:00:00Z',
+    }),
+    // état du joueur (Pégase 1.60.0) : profil comparé sans casse ni espaces en trop, comme les hôtes de Pégase
+    'joueur.etat.lire': ({ profil }) => {
+      if (etat.stockageIndisponible) return erreur('stockage_indisponible', 'Stockage indisponible.');
+      return etat.etats[cleProfil(profil)] ?? { valeur: null, modifie: null };
+    },
+    'joueur.etat.ecrire': ({ profil, valeur }) => {
+      if (etat.stockageIndisponible) return erreur('stockage_indisponible', 'Stockage indisponible.');
+      const modifie = new Date().toISOString();
+      etat.etats[cleProfil(profil)] = { valeur, modifie };
+      return { modifie };
+    },
+    'joueur.etat.effacer': ({ profil }) => {
+      const present = cleProfil(profil) in etat.etats;
+      Reflect.deleteProperty(etat.etats, cleProfil(profil));
+      return { efface: present };
     },
     'projets.supprimer': ({ id }) => {
       if (!etat.suppressionAcceptee) return erreur('annule_par_utilisateur', 'Annulé.');
@@ -79,6 +120,7 @@ function hote() {
         window.ouvrirPage(m.page, m.parametre ?? null);
       }
       if (m.signal === 'hauteur') cadre.style.height = `${m.hauteur}px`;
+      if (m.signal === 'lien') etat.liens.push(m.adresse);
       return;
     }
     if (m.type === 'requete') {
@@ -100,7 +142,20 @@ export async function lancer() {
 }
 
 /** Onglet avec le faux Core ; renvoie l'onglet et le cadre de l'extension */
-export async function ouvrir(navigateur, { largeur = 1280, projets = [], page = 'paquets', parametre = null } = {}) {
+export async function ouvrir(
+  navigateur,
+  {
+    largeur = 1280,
+    projets = [],
+    page = 'paquets',
+    parametre = null,
+    parcours = null,
+    etats = {},
+    stockageIndisponible = false,
+    horsLigne = false,
+    horloge = null,
+  } = {},
+) {
   const contexteNavigateur = await navigateur.newContext({
     viewport: { width: largeur, height: 900 },
     locale: 'fr-FR',
@@ -130,7 +185,10 @@ export async function ouvrir(navigateur, { largeur = 1280, projets = [], page = 
       return route.fulfill({ status: 404 });
     }
   });
+  // horloge maîtrisée (jour de la séance, chronomètre) : installée avant le chargement, dans l'iframe aussi
+  if (horloge) await onglet.clock.install({ time: horloge });
   await onglet.goto(`${ORIGINE}/`);
+  await onglet.evaluate((o) => Object.assign(window.etatCore, o), { parcours, etats, stockageIndisponible, horsLigne });
   for (const projet of projets) await onglet.evaluate((p) => window.ajouterProjet(p), projet);
   await onglet.evaluate(([pg, pa]) => window.ouvrirPage(pg, pa), [page, parametre]);
   const cadre = onglet.frameLocator('iframe');

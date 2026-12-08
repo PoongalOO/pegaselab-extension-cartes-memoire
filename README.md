@@ -13,18 +13,27 @@ le format du contenu dans [docs/format-v1.md](docs/format-v1.md).
 
 ## État
 
-Version 0.1.0, **socle** (lot 1) :
+Version 0.2.0 : **socle** (lot 1), **moteur** (lot 2) et **joueur** (lot 3).
 
 - page « Mes paquets » : créer un paquet, lister, copier, supprimer ;
 - page d'édition provisoire : titre, chiffres du paquet, vérifications avant publication ;
 - format v1 du contenu, sa normalisation et ses vérifications ;
-- joueur provisoire, qui lit le paquet publié ;
 - **moteur de révision** (lot 2, sans DOM, [docs/moteur.md](docs/moteur.md)) : modes Découvrir, Réviser et Défi,
   boîtes de Leitner, cartes ratées qui reviennent dans la séance, cartes à saisir et à choix, bilan, résultat pour le
-  Core et état gardé sur l'appareil.
+  Core et état gardé sur l'appareil ;
+- **joueur** (lot 3) : accueil (consigne, pseudo, thème, mode, cartes à revoir aujourd'hui), cartes au clavier
+  (Espace pour retourner, touches 1, 2 et 3 pour s'évaluer, réponse saisie, choix parmi quatre propositions), texte mis
+  en forme, images et sons, « pour aller plus loin », chronomètre du défi désactivable, bilan avec les boîtes et les
+  cartes à revoir ; progression gardée sur l'appareil par pseudo (`joueur.etat`), « Tout recommencer » ; résultat de
+  chaque séance envoyé à l'auteur (gardé hors ligne puis envoyé au retour du réseau).
 
-Le joueur, l'éditeur des cartes et l'import CSV, la publication et les résultats, puis l'aide de l'IA suivent (lots 3
-à 7).
+L'éditeur des cartes et l'import CSV, la publication et les résultats, puis l'aide de l'IA suivent (lots 4 à 7). En
+attendant l'éditeur, la page d'édition permet de renommer un paquet et de voir ce qu'il faut corriger avant de le
+publier.
+
+Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
+portail/tests/navigateur/essai.sh cartes-memoire` (joueur en ligne, lecteur web réseau coupé, progression retrouvée
+deux jours plus tard, PégaseLab s'il est compilé).
 
 ## Pages
 

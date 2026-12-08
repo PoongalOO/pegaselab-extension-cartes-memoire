@@ -1,28 +1,51 @@
 import { pegase } from '@pegase/extension-sdk';
 import { el } from '../commun/dom.js';
-import { normaliser, resume } from '../format/index.js';
+import { normaliser } from '../format/index.js';
+import { Jeu, type Envoi } from './jeu.js';
 
 /**
- * Joueur des paquets publiés (lecteur de Pégase et PégaseLab, en ligne et hors ligne). Socle : lecture du parcours
- * publié et de son format ; le moteur de révision et les séances arrivent avec les lots 2 et 3.
+ * Joueur des paquets publiés : page du joueur du portail (en ligne) et lecteur de Pégase ou PégaseLab (paquet gardé sur
+ * l'appareil, avec ou sans réseau). La progression est gardée sur l'appareil par l'hôte (joueur.etat, Pégase 1.60.0),
+ * par pseudo ; le résultat de chaque séance est envoyé à l'auteur (hors ligne, le lecteur le garde et l'envoie au
+ * retour du réseau).
  */
 const p = pegase();
 const main = document.querySelector('main') ?? document.body;
 
 try {
-  await p.demarrer();
+  const contexte = await p.demarrer();
   const publie = await p.parcours.lire();
   const paquet = normaliser(publie.contenu);
   p.titre(publie.titre);
-  main.replaceChildren(
-    el(
-      'div',
-      { class: 'message' },
-      el('h1', { texte: publie.titre }),
-      el('p', { texte: `Paquet de ${resume(paquet).cartes} carte(s).` }),
-      el('p', { texte: "Ce paquet sera jouable avec une prochaine version de l'extension Cartes mémoire." }),
-    ),
-  );
+  const adresses = new Map<string, Promise<string>>();
+  const jeu = new Jeu(main as HTMLElement, paquet, publie.titre, {
+    fichier: (id) => {
+      if (!adresses.has(id)) adresses.set(id, p.fichiers.adresse(id));
+      return adresses.get(id) as Promise<string>;
+    },
+    enregistrer: async (resultat, pseudo): Promise<Envoi> => {
+      try {
+        await p.resultats.enregistrer({ ...resultat, ...(pseudo ? { pseudo } : {}) });
+        return contexte.horsLigne ? 'garde' : 'envoye';
+      } catch {
+        return 'echec';
+      }
+    },
+    etat: paquet.reglages.memoire
+      ? {
+          lire: async (profil) => (await p.joueur.etat.lire(profil)).valeur,
+          ecrire: async (profil, valeur) => {
+            await p.joueur.etat.ecrire(valeur, profil);
+          },
+          effacer: async (profil) => {
+            await p.joueur.etat.effacer(profil);
+          },
+        }
+      : null,
+    lien: (adresse) => p.ouvrirLien(adresse),
+    maintenant: () => new Date(),
+  });
+  await jeu.accueil(true);
 } catch {
   main.replaceChildren(
     el(

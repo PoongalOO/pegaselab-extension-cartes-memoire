@@ -98,6 +98,8 @@ export interface ResultatSeance {
     theme: Id | null;
     cartes: Record<string, { vue: number; su: boolean; boite: number | null }>;
     boites: number[];
+    /** durée de la séance en secondes, ajoutée par le joueur */
+    duree?: number;
   };
 }
 
