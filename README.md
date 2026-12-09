@@ -34,9 +34,10 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## État
 
-Version 1.1.0 (« Mes paquets » en cartes et en liste, comme le jeu de piste) ; depuis la 1.0.0, les sept lots du
-[plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
-([grille à remplir](docs/accessibilite.md)) et la proposition au Store de PégaseLab.
+Version 1.1.1 (message invitant à mettre à jour une application PégaseLab antérieure à la 2.24.0, qui ne garde pas la
+progression) ; la 1.1.0 a présenté « Mes paquets » en cartes et en liste, comme le jeu de piste. Depuis la 1.0.0, les
+sept lots du [plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
+([grille à remplir](docs/accessibilite.md)) ; l'extension est proposée au Store de PégaseLab.
 
 Essai dans un vrai Pégase (dépôt de Pégase) : `CARTES_MEMOIRE_ARCHIVE=…/dist/poongaloo-cartes-memoire-<version>.pegext
 portail/tests/navigateur/essai.sh cartes-memoire` (paquet construit et publié dans l'éditeur, joueur en ligne, lecteur

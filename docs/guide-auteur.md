@@ -127,7 +127,9 @@ Le bilan montre ses boîtes et les cartes à revoir.
 
 Sa progression reste **sur son appareil**, pas sur le site : il la retrouve au prochain passage sur le même téléphone,
 la même tablette ou le même ordinateur, avec le même pseudo. Elle est perdue s'il change d'appareil, vide les données
-du navigateur ou navigue en privé. « Tout recommencer » efface sa progression.
+du navigateur ou navigue en privé. « Tout recommencer » efface sa progression. Avec une application PégaseLab
+antérieure à la 2.24.0, la progression ne peut pas être gardée : le paquet se révise quand même, et l'élève est invité
+à mettre l'application à jour.
 
 ## 10. Conseils pour de bonnes cartes
 

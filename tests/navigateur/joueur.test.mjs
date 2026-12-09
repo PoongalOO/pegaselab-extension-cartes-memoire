@@ -251,6 +251,17 @@ test('défi sans chronomètre ; découvrir : feuilleter, texte mis en forme, ima
   await onglet.close();
 });
 
+test('hôte trop ancien (PégaseLab avant la 2.24.0) : la révision continue et l’élève est invité à mettre à jour', async () => {
+  const { onglet, cadre, erreurs } = await joueur({ hoteAncien: true });
+  await cadre.getByText('Mettez à jour l’application pour garder votre progression', { exact: false }).waitFor();
+  assert.equal(await cadre.getByText('Cet appareil ne permet pas', { exact: false }).count(), 0);
+  await cadre.getByRole('button', { name: 'Réviser' }).click();
+  assert.equal((await seanceAuClavier(onglet, cadre)).length, 6);
+  await cadre.locator('h1', { hasText: 'Séance terminée' }).waitFor();
+  assert.deepEqual(erreurs, []);
+  await onglet.close();
+});
+
 test('stockage refusé par l’appareil : la révision continue, sans mémoire, avec un message', async () => {
   const { onglet, cadre, erreurs, core } = await joueur({ stockageIndisponible: true });
   await cadre.getByText('Cet appareil ne permet pas de garder votre progression', { exact: false }).waitFor();

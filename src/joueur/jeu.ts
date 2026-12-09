@@ -306,9 +306,15 @@ export class Jeu {
     if (this.services.etat && !this.memoireIndisponible) {
       try {
         etat = await this.services.etat.lire(profil);
-      } catch {
+      } catch (e) {
         this.memoireIndisponible = true;
-        this.annoncer('Cet appareil ne permet pas de garder votre progression : elle sera perdue à la fermeture.');
+        // stockage_indisponible : l'appareil refuse (navigation privée, stockage plein) ; toute autre erreur vient d'un
+        // hôte antérieur à Pégase 1.60.0 (application PégaseLab avant la 2.24.0), qui ne connaît pas joueur.etat
+        this.annoncer(
+          (e as { code?: unknown } | null)?.code === 'stockage_indisponible'
+            ? 'Cet appareil ne permet pas de garder votre progression : elle sera perdue à la fermeture.'
+            : 'Mettez à jour l’application pour garder votre progression ; d’ici là, elle sera perdue à la fermeture.',
+        );
       }
     }
     this.etats.set(profil, etat);

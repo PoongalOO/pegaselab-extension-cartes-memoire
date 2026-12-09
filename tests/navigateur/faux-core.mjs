@@ -28,6 +28,7 @@ function hote() {
     resultats: [],
     etats: {},
     stockageIndisponible: false,
+    hoteAncien: false,
     horsLigne: false,
     liens: [],
     // fichiers déposés par l'auteur
@@ -51,7 +52,7 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '1.1.0' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '1.1.1' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
@@ -244,6 +245,8 @@ function hote() {
     }),
     // état du joueur (Pégase 1.60.0) : profil comparé sans casse ni espaces en trop, comme les hôtes de Pégase
     'joueur.etat.lire': ({ profil }) => {
+      // hôte antérieur à Pégase 1.60.0 : réponse du lecteur à une méthode qu'il ne connaît pas
+      if (etat.hoteAncien) return erreur('permission_refusee', 'Opération indisponible dans le joueur hors ligne.');
       if (etat.stockageIndisponible) return erreur('stockage_indisponible', 'Stockage indisponible.');
       return etat.etats[cleProfil(profil)] ?? { valeur: null, modifie: null };
     },
@@ -311,6 +314,7 @@ export async function ouvrir(
     parcours = null,
     etats = {},
     stockageIndisponible = false,
+    hoteAncien = false,
     horsLigne = false,
     horloge = null,
     resultatsAuteur = [],
@@ -358,6 +362,7 @@ export async function ouvrir(
     parcours,
     etats,
     stockageIndisponible,
+    hoteAncien,
     horsLigne,
     resultatsAuteur,
     permissionResultats,
