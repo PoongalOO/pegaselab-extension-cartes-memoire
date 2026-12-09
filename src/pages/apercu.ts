@@ -53,6 +53,8 @@ function lancer(): void {
       ecrire: async (profil, valeur) => void etats.set(profil, valeur),
       effacer: async (profil) => void etats.set(profil, null),
     },
+    // pas de barre d'actions de l'hôte dans les pages des auteurs
+    barre: null,
     lien: (adresse) => p.ouvrirLien(adresse),
     maintenant: () => new Date(),
   }).accueil(true);

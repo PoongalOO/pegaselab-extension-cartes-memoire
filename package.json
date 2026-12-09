@@ -1,6 +1,6 @@
 {
   "name": "pegaselab-extension-cartes-memoire",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Cartes mémoire : extension de Pégase pour créer des paquets de cartes de révision, révisés selon la méthode des boîtes de Leitner dans le lecteur et dans PégaseLab, même sans réseau",
   "license": "MIT",
@@ -15,7 +15,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
-    "@pegase/extension-sdk": "https://github.com/PoongalOO/pegaselab-extension-sdk/releases/download/v0.12.0/pegase-extension-sdk-0.12.0.tgz",
+    "@pegase/extension-sdk": "https://github.com/PoongalOO/pegaselab-extension-sdk/releases/download/v0.13.0/pegase-extension-sdk-0.13.0.tgz",
     "esbuild": "^0.25.0",
     "eslint": "^10.15.0",
     "playwright": "^1.65.1",

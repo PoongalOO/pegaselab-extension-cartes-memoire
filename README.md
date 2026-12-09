@@ -34,8 +34,9 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## État
 
-Version 1.1.1 (message invitant à mettre à jour une application PégaseLab antérieure à la 2.24.0, qui ne garde pas la
-progression) ; la 1.1.0 a présenté « Mes paquets » en cartes et en liste, comme le jeu de piste. Depuis la 1.0.0, les
+Version 1.2.0 (barre d'actions de Pégase 1.61.0 : Accueil et Progression, carte en cours et temps du défi) ; la
+1.1.1 invite à mettre à jour une application PégaseLab antérieure à la 2.24.0, et la 1.1.0 a présenté « Mes paquets »
+en cartes et en liste, comme le jeu de piste. Depuis la 1.0.0, les
 sept lots du [plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
 ([grille à remplir](docs/accessibilite.md)) ; l'extension est proposée au Store de PégaseLab.
 

@@ -29,6 +29,9 @@ function hote() {
     etats: {},
     stockageIndisponible: false,
     hoteAncien: false,
+    // barre d'actions de l'hôte (Pégase 1.61.0) : barres reçues, dans l'ordre
+    barre: false,
+    barres: [],
     horsLigne: false,
     liens: [],
     // fichiers déposés par l'auteur
@@ -52,14 +55,18 @@ function hote() {
   window.ouvrirPage = (page, parametre = null) => {
     contexte = {
       pont: PONT,
-      extension: { id: 'poongaloo/cartes-memoire', version: '1.1.1' },
+      extension: { id: 'poongaloo/cartes-memoire', version: '1.2.0' },
       utilisateur: { connecte: true, id: 'u1', niveau: 'valide' },
       permissions: [],
       page,
       parametre,
       langue: 'fr',
       ...(page === 'joueur'
-        ? { joueur: { session: 's1', pseudo: null, parcours: 'ext-essai123' }, horsLigne: etat.horsLigne }
+        ? {
+            joueur: { session: 's1', pseudo: null, parcours: 'ext-essai123' },
+            horsLigne: etat.horsLigne,
+            ...(etat.barre ? { barre: true } : {}),
+          }
         : {}),
     };
     // téléchargements permis aux pages des auteurs (Pégase 1.57.0), jamais au joueur
@@ -70,6 +77,9 @@ function hote() {
     cadre.src = page === 'joueur' ? '/ext/joueur/index.html' : `/ext/interface/${page}.html`;
   };
   window.ajouterProjet = (projet) => projets.set(projet.id, projet);
+  // action de la barre touchée par la personne (notification « action »)
+  window.toucherAction = (id) =>
+    cadre.contentWindow.postMessage({ pont: PONT, type: 'notification', nom: 'action', donnees: { id } }, '*');
 
   const erreur = (code, message) => ({ ok: false, erreur: { code, message } });
   const cleProfil = (profil) => (profil ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
@@ -256,6 +266,11 @@ function hote() {
       etat.etats[cleProfil(profil)] = { valeur, modifie };
       return { modifie };
     },
+    'joueur.barre.definir': (barre) => {
+      if (!etat.barre) return erreur('permission_refusee', 'Opération indisponible dans le joueur hors ligne.');
+      etat.barres.push(barre);
+      return { affichee: true };
+    },
     'joueur.etat.effacer': ({ profil }) => {
       const present = cleProfil(profil) in etat.etats;
       Reflect.deleteProperty(etat.etats, cleProfil(profil));
@@ -315,6 +330,7 @@ export async function ouvrir(
     etats = {},
     stockageIndisponible = false,
     hoteAncien = false,
+    barre = false,
     horsLigne = false,
     horloge = null,
     resultatsAuteur = [],
@@ -363,6 +379,7 @@ export async function ouvrir(
     etats,
     stockageIndisponible,
     hoteAncien,
+    barre,
     horsLigne,
     resultatsAuteur,
     permissionResultats,

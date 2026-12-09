@@ -125,6 +125,10 @@ L'élève choisit un mode (et un thème), saisit son pseudo si vous le demandez,
 au doigt : **Espace** retourne la carte, **1**, **2** et **3** répondent « Je ne savais pas », « Presque », « Je savais ».
 Le bilan montre ses boîtes et les cartes à revoir.
 
+Avec Pégase 1.61.0 (PégaseLab 2.25.0), la barre en haut de l'écran propose **Accueil** (pendant une séance : la
+consigne, puis continuer ou terminer la séance) et **Progression** (cartes à revoir aujourd'hui et boîtes, si la
+progression est gardée) ; elle affiche aussi la carte en cours (« 3/20 ») et le temps du défi.
+
 Sa progression reste **sur son appareil**, pas sur le site : il la retrouve au prochain passage sur le même téléphone,
 la même tablette ou le même ordinateur, avec le même pseudo. Elle est perdue s'il change d'appareil, vide les données
 du navigateur ou navigue en privé. « Tout recommencer » efface sa progression. Avec une application PégaseLab

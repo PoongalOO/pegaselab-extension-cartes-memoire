@@ -14,7 +14,7 @@ publiée**, et donne un projet de déclaration d'accessibilité.
 | Mes paquets (vide, liste, création, démonstrations), sur ordinateur et téléphone | `paquets.test.mjs` |
 | Éditeur : cartes et saisie rapide, fiche d'une carte, thèmes, import, général, révision, vérifier et publier, IA, téléphone | `editeur.test.mjs`, `publication.test.mjs`, `ia.test.mjs` |
 | Aperçu, page Résultats | `editeur.test.mjs`, `publication.test.mjs` |
-| Joueur : accueil, carte (classique, à saisir, à choix), bilan, « Tout recommencer », erreur du pseudo, téléphone | `joueur.test.mjs` |
+| Joueur : accueil, carte (classique, à saisir, à choix), bilan, « Tout recommencer », erreur du pseudo, téléphone, fenêtres Accueil et Progression de la barre d'actions | `joueur.test.mjs` |
 
 Contrôles du clavier dans ces essais : séance entière au clavier (Espace retourne, touches 1, 2, 3 ; Entrée valide une
 réponse saisie ou continue), focus placé sur l'action utile de chaque carte, saisie rapide des cartes au clavier,
@@ -50,6 +50,7 @@ européennes » (démonstration), avec une image ajoutée à une carte et une ca
 | « Carte rangée en boîte N » et retours annoncés | | | | |
 | Bilan : tableau des boîtes lisible, cartes à revoir | | | | |
 | « Tout recommencer » : confirmation dans la page, retour du focus | | | | |
+| Barre d'actions (Accueil, Progression) : fenêtre annoncée (titre), reste de la page inerte, Échap et « Fermer » | | | | |
 | Défi : chronomètre non bloquant, désactivable | | | | |
 
 | Contrôle | Résultat | Notes |

@@ -1,3 +1,4 @@
+import type { ActionBarre, BarreJoueur } from '@pegase/extension-sdk';
 import { accentLisible } from '../commun/couleur.js';
 import { bouton, el, focaliser, noeuds } from '../commun/dom.js';
 import { texteBrut, texteDom } from '../commun/texte.js';
@@ -32,6 +33,14 @@ export interface Services {
     lire: (profil: string) => Promise<unknown>;
     ecrire: (profil: string, valeur: unknown) => Promise<void>;
     effacer: (profil: string) => Promise<void>;
+  } | null;
+  /**
+   * barre d'actions de l'hôte au-dessus du titre (Pégase 1.61.0, contexte.barre) : Accueil, Progression, statut de la
+   * séance ; null avec un hôte plus ancien (navigation dans la page seulement)
+   */
+  barre: {
+    definir: (barre: BarreJoueur) => Promise<void>;
+    surAction: (rappel: (id: string) => void) => void;
   } | null;
   /** lien « pour aller plus loin », ouvert par l'hôte après confirmation */
   lien: (adresse: string) => void;
@@ -71,6 +80,12 @@ export class Jeu {
   /** raccourcis 1, 2, 3 de la carte en cours */
   private raccourcis: Map<string, () => void> = new Map();
   private readonly statut = el('p', { class: 'statut', role: 'status' });
+  /** écran affiché, pour la barre d'actions de l'hôte */
+  private ecran: 'accueil' | 'seance' | 'bilan' = 'accueil';
+  /** fenêtre ouverte par une action de la barre (accueil pendant la séance, progression) */
+  private fenetre: { id: string; element: HTMLElement; retour: HTMLElement | null } | null = null;
+  /** dernière barre envoyée à l'hôte (pas d'appel si rien ne change) */
+  private barreEnvoyee = '';
 
   constructor(
     private readonly racine: HTMLElement,
@@ -82,6 +97,12 @@ export class Jeu {
     racine.style.setProperty('--accent', accentLisible(paquet.reglages.couleur, COULEUR_DEFAUT));
     racine.ownerDocument.addEventListener('keydown', (evenement) => {
       const cible = evenement.target as HTMLElement | null;
+      if (this.fenetre && evenement.key === 'Escape') {
+        evenement.preventDefault();
+        this.fermerFenetre();
+        return;
+      }
+      if (this.fenetre) return;
       if (evenement.ctrlKey || evenement.metaKey || evenement.altKey || cible?.closest('input, textarea, select'))
         return;
       const action = this.raccourcis.get(evenement.key);
@@ -90,6 +111,7 @@ export class Jeu {
         action();
       }
     });
+    services.barre?.surAction((id) => void this.agir(id));
   }
 
   get memoire(): boolean {
@@ -102,6 +124,8 @@ export class Jeu {
   async accueil(premier = false): Promise<void> {
     this.arreterChrono();
     this.raccourcis.clear();
+    this.ecran = 'accueil';
+    this.seance = null;
     const modes = (['reviser', 'decouvrir', 'defi'] as Mode[]).filter((m) => this.paquet.reglages.modes[m]);
     const reglagePseudo = this.paquet.reglages.pseudo;
     const aReviser = el('p', { class: 'a-reviser', 'aria-live': 'polite' });
@@ -233,6 +257,7 @@ export class Jeu {
       ),
       !premier,
     );
+    this.majBarre();
     await this.resumer(aReviser);
   }
 
@@ -363,6 +388,7 @@ export class Jeu {
       return;
     }
     this.raccourcis.clear();
+    this.ecran = 'seance';
     const total = q.rang + q.restantes;
     const titreCarte = el('h2', { class: 'progression', tabindex: '-1' }, `Carte ${q.rang} sur ${total}`);
     const etiquette = q.passage > 1 ? 'Elle revient' : q.boite === null ? 'Nouvelle' : `Boîte ${q.boite}`;
@@ -405,6 +431,7 @@ export class Jeu {
     // annonce posée après l'affichage, pour être lue par les lecteurs d'écran
     if (correction?.texte) window.setTimeout(() => (annonce.textContent = correction.texte), 50);
     this.majChrono();
+    this.majBarre();
 
     if (q.type === 'classique' || seance.mode === 'decouvrir') {
       const retourner = bouton(
@@ -604,6 +631,7 @@ export class Jeu {
     if (!seance) return;
     this.arreterChrono();
     this.raccourcis.clear();
+    this.ecran = 'bilan';
     const bilan = seance.bilan();
     const secondes = Math.max(0, Math.round((this.services.maintenant().getTime() - this.debut) / 1000));
     if (seance.mode === 'reviser' && bilan.reponses > 0) await this.ecrireEtat(seance.etat());
@@ -671,6 +699,7 @@ export class Jeu {
         this.statut,
       ),
     );
+    this.majBarre();
     focaliser(titreBilan);
   }
 
@@ -723,7 +752,12 @@ export class Jeu {
   private majChrono(): void {
     const zone = this.racine.querySelector('.chrono');
     if (!zone || this.minuterie === null) return;
-    zone.textContent = `Temps : ${duree(Math.round((this.services.maintenant().getTime() - this.debut) / 1000))}`;
+    zone.textContent = `Temps : ${duree(this.ecoule())}`;
+    this.majBarre();
+  }
+
+  private ecoule(): number {
+    return Math.max(0, Math.round((this.services.maintenant().getTime() - this.debut) / 1000));
   }
 
   private arreterChrono(): void {
@@ -731,9 +765,138 @@ export class Jeu {
     this.minuterie = null;
   }
 
+  /* Barre d'actions de l'hôte (Pégase 1.61.0) : Accueil et Progression ; statut : carte en cours, temps du défi */
+
+  private majBarre(): void {
+    const barre = this.services.barre;
+    if (!barre) return;
+    const ouverte = this.fenetre?.id ?? null;
+    const actions: ActionBarre[] = [
+      { id: 'accueil', courante: ouverte === 'accueil' || (ouverte === null && this.ecran === 'accueil') },
+    ];
+    if (this.memoire && this.paquet.reglages.modes.reviser) {
+      actions.push({ id: 'progression', libelle: 'Progression', icone: 'boites', courante: ouverte === 'progression' });
+    }
+    const q = this.ecran === 'seance' ? this.seance?.question() : null;
+    let statut: string | null = q ? `${q.rang}/${q.rang + q.restantes}` : null;
+    if (q && this.minuterie !== null) {
+      const t = this.ecoule();
+      statut += ` · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    }
+    const texte = JSON.stringify({ actions, statut });
+    if (texte === this.barreEnvoyee) return;
+    this.barreEnvoyee = texte;
+    barre.definir({ actions, statut }).catch(() => {
+      // barre refusée par l'hôte : la navigation reste dans la page
+    });
+  }
+
+  /** Action de la barre touchée par la personne */
+  private async agir(id: string): Promise<void> {
+    if (id === 'accueil') {
+      if (this.ecran === 'seance' && this.seance) this.fenetreAccueil();
+      else if (this.ecran === 'bilan') await this.accueil();
+      else {
+        this.fermerFenetre();
+        this.racine.ownerDocument.defaultView?.scrollTo(0, 0);
+        focaliser(this.racine.querySelector<HTMLElement>('h1'));
+      }
+    } else if (id === 'progression') {
+      await this.fenetreProgression();
+    }
+  }
+
+  /** Accueil pendant la séance : consigne, puis continuer ou terminer la séance */
+  private fenetreAccueil(): void {
+    const seance = this.seance;
+    if (!seance) return;
+    const continuer = bouton('Continuer la séance', () => this.fermerFenetre(), { classe: 'principal' });
+    this.ouvrirFenetre(
+      'accueil',
+      this.titre,
+      [
+        this.paquet.reglages.consigne ? texteDom(this.paquet.reglages.consigne, 'texte consigne') : null,
+        el('p', { class: 'discret', texte: `${pluriel(this.paquet.cartes.length, 'carte')} à réviser.` }),
+        el(
+          'div',
+          { class: 'actions' },
+          continuer,
+          bouton('Terminer la séance', () => {
+            this.fermerFenetre();
+            seance.arreter();
+            void this.terminer();
+          }),
+        ),
+      ],
+      continuer,
+    );
+  }
+
+  /** Progression du profil sur cet appareil : cartes à revoir aujourd'hui, répartition dans les boîtes */
+  private async fenetreProgression(): Promise<void> {
+    const etat = await this.lireEtat();
+    // en séance de révision, l'état tient compte des réponses déjà données
+    const actuel = this.ecran === 'seance' && this.seance?.mode === 'reviser' ? this.seance.etat() : etat;
+    const options = { theme: this.theme, maintenant: this.services.maintenant() };
+    const { dues, nouvelles } = demarrerSeance(this.paquet, actuel, { ...options, mode: 'reviser' }).aReviser();
+    const boites = demarrerSeance(this.paquet, actuel, { ...options, mode: 'decouvrir' }).bilan().boites;
+    const theme = this.paquet.themes.find((t) => t.id === this.theme);
+    const fermer = bouton('Fermer', () => this.fermerFenetre(), { classe: 'principal' });
+    this.ouvrirFenetre(
+      'progression',
+      'Votre progression',
+      [
+        el('p', {
+          class: 'discret',
+          texte: `${theme ? `Thème « ${theme.nom} »` : 'Tout le paquet'}${this.pseudo ? `, pseudo « ${this.pseudo} »` : ''}. Gardée sur cet appareil.`,
+        }),
+        el('p', {
+          texte:
+            dues === 0 && nouvelles === 0
+              ? 'Rien à revoir aujourd’hui.'
+              : `Aujourd’hui : ${pluriel(dues, 'carte')} à revoir, ${pluriel(nouvelles, 'nouvelle', 'nouvelles')}.`,
+        }),
+        this.boites(boites),
+        el('div', { class: 'actions' }, fermer),
+      ],
+      fermer,
+    );
+  }
+
+  /**
+   * Fenêtre dans la page (role="dialog", reste de la page inerte) : pas de showModal(), qui donnerait le focus sans
+   * geste de la personne dans l'iframe isolée. Échap ou le bouton la ferment.
+   */
+  private ouvrirFenetre(id: string, titre: string, contenu: (HTMLElement | null)[], focus: HTMLElement): void {
+    this.fermerFenetre();
+    const titreFenetre = el('h2', { id: 'titre-fenetre', tabindex: '-1', texte: titre });
+    const element = el(
+      'div',
+      { class: 'fenetre', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'titre-fenetre' },
+      el('div', { class: 'fenetre-contenu' }, titreFenetre, ...contenu),
+    );
+    const retour = this.racine.ownerDocument.activeElement as HTMLElement | null;
+    for (const enfant of Array.from(this.racine.children)) enfant.setAttribute('inert', '');
+    this.racine.append(element);
+    this.fenetre = { id, element, retour };
+    focaliser(focus);
+    this.majBarre();
+  }
+
+  private fermerFenetre(): void {
+    const fenetre = this.fenetre;
+    if (!fenetre) return;
+    this.fenetre = null;
+    fenetre.element.remove();
+    for (const enfant of Array.from(this.racine.children)) enfant.removeAttribute('inert');
+    if (fenetre.retour && this.racine.contains(fenetre.retour)) focaliser(fenetre.retour);
+    this.majBarre();
+  }
+
   /* Affichage */
 
   private afficher(contenu: HTMLElement, focus = true): void {
+    this.fenetre = null;
     this.racine.replaceChildren(contenu);
     if (focus) focaliser(contenu.querySelector<HTMLElement>('h1'));
   }

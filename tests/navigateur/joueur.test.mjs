@@ -88,6 +88,7 @@ test('accueil : consigne, nombre de cartes, modes, cartes à revoir ; aucune vio
   ]);
   await cadre.getByText('Votre progression est gardée sur cet appareil, pas sur le site.').waitFor();
   assert.deepEqual((await core()).titres, ['Capitales']);
+  assert.deepEqual((await core()).barres, [], 'hôte sans barre d’actions : rien de demandé');
   await sansViolation(onglet);
   assert.deepEqual(erreurs, []);
   await onglet.close();
@@ -248,6 +249,70 @@ test('défi sans chronomètre ; découvrir : feuilleter, texte mis en forme, ima
   await cadre.locator('h1', { hasText: 'Séance terminée' }).waitFor();
   await cadre.getByText('6 cartes vues.').waitFor();
   assert.equal((await core()).resultats.at(-1).details.mode, 'decouvrir');
+  await onglet.close();
+});
+
+test('barre d’actions de l’hôte (Pégase 1.61.0) : Accueil et Progression, statut de la séance, fenêtres', async () => {
+  const { onglet, cadre, erreurs, core } = await joueur({ barre: true });
+  await cadre.locator('h1', { hasText: 'Capitales' }).waitFor();
+  const derniere = async () => (await core()).barres.at(-1);
+  // la barre arrive au Core par un message : attendre la barre voulue
+  const attendre = (attendue) =>
+    onglet.waitForFunction((a) => {
+      const b = window.etatCore.barres.at(-1);
+      return (
+        b &&
+        Object.entries(a).every(
+          ([cle, v]) =>
+            JSON.stringify(cle === 'courantes' ? b.actions.map((x) => x.courante) : b[cle]) === JSON.stringify(v),
+        )
+      );
+    }, attendue);
+  await onglet.waitForFunction(() => window.etatCore.barres.length > 0);
+  assert.deepEqual(await derniere(), {
+    actions: [
+      { id: 'accueil', courante: true },
+      { id: 'progression', libelle: 'Progression', icone: 'boites', courante: false },
+    ],
+    statut: null,
+  });
+
+  // en séance : carte en cours dans le statut, Accueil n'est plus l'écran courant
+  await cadre.getByRole('button', { name: 'Réviser' }).click();
+  await cadre.locator('h2', { hasText: 'Carte 1 sur 6' }).waitFor();
+  await attendre({ statut: '1/6', courantes: [false, false] });
+
+  // Accueil pendant la séance : fenêtre avec la consigne, puis on continue
+  await onglet.evaluate(() => window.toucherAction('accueil'));
+  const fenetre = cadre.getByRole('dialog', { name: 'Capitales' });
+  await fenetre.getByText('Révisez les capitales européennes.').waitFor();
+  await attendre({ courantes: [true, false] });
+  await sansViolation(onglet);
+  await fenetre.getByRole('button', { name: 'Continuer la séance' }).click();
+  await fenetre.waitFor({ state: 'detached' });
+  await cadre.locator('h2', { hasText: 'Carte 1 sur 6' }).waitFor();
+
+  // Progression : cartes à revoir et boîtes ; Échap ferme la fenêtre
+  await onglet.evaluate(() => window.toucherAction('progression'));
+  const progression = cadre.getByRole('dialog', { name: 'Votre progression' });
+  await progression.getByText('Aujourd’hui : 0 carte à revoir, 6 nouvelles.').waitFor();
+  await progression.getByRole('table').waitFor();
+  await attendre({ courantes: [false, true] });
+  await sansViolation(onglet);
+  await progression.getByRole('heading', { name: 'Votre progression' }).click();
+  await onglet.keyboard.press('Escape');
+  await progression.waitFor({ state: 'detached' });
+  await attendre({ courantes: [false, false] });
+
+  // Accueil, puis « Terminer la séance » : bilan ; Accueil depuis le bilan : retour à l'accueil
+  await onglet.evaluate(() => window.toucherAction('accueil'));
+  await cadre.getByRole('button', { name: 'Terminer la séance' }).last().click();
+  await cadre.locator('h1', { hasText: 'Séance arrêtée' }).waitFor();
+  await attendre({ statut: null });
+  await onglet.evaluate(() => window.toucherAction('accueil'));
+  await cadre.locator('h1', { hasText: 'Capitales' }).waitFor();
+  await attendre({ statut: null, courantes: [true, false] });
+  assert.deepEqual(erreurs, []);
   await onglet.close();
 });
 
