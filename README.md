@@ -34,7 +34,8 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## État
 
-Version 1.2.0 (barre d'actions de Pégase 1.61.0 : Accueil et Progression, carte en cours et temps du défi) ; la
+Version 1.2.1 (bloc Intégration web expliqué avant la publication ou après un retrait, au lieu d'être caché) ; la 1.2.0
+a apporté la barre d'actions de Pégase 1.61.0 (Accueil et Progression, carte en cours et temps du défi) ; la
 1.1.1 invite à mettre à jour une application PégaseLab antérieure à la 2.24.0, et la 1.1.0 a présenté « Mes paquets »
 en cartes et en liste, comme le jeu de piste. Depuis la 1.0.0, les
 sept lots du [plan](docs/concept-et-plan.md) sont faits, sauf l'**audit d'accessibilité manuel**
