@@ -34,7 +34,8 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 
 ## État
 
-Version 1.2.1 (bloc Intégration web expliqué avant la publication ou après un retrait, au lieu d'être caché) ; la 1.2.0
+Version 1.3.0 (QR code « Télécharger dans PégaseLab » dans « Vérifier et publier », avec Pégase 1.65.0) ; la 1.2.1 a
+expliqué le bloc Intégration web avant la publication ou après un retrait, au lieu de le cacher ; la 1.2.0
 a apporté la barre d'actions de Pégase 1.61.0 (Accueil et Progression, carte en cours et temps du défi) ; la
 1.1.1 invite à mettre à jour une application PégaseLab antérieure à la 2.24.0, et la 1.1.0 a présenté « Mes paquets »
 en cartes et en liste, comme le jeu de piste. Depuis la 1.0.0, les
@@ -58,7 +59,8 @@ web réseau coupé, progression retrouvée deux jours plus tard, PégaseLab s'il
 ## Exigences
 
 - Pégase 1.60.0 ou plus récent : la progression des élèves est gardée sur leur appareil par l'hôte du joueur
-  (`joueur.etat`, SDK 0.12.0).
+  (`joueur.etat`, SDK 0.12.0). Avec Pégase 1.65.0, « Vérifier et publier » affiche aussi le QR code « Télécharger dans
+  PégaseLab ».
 - Permissions : projets, `fichiers:deposer`, `fichiers:medias`, `parcours:publier`, `stockage:prive` ;
   `ia:completer` et `resultats:lire` facultatives.
 
