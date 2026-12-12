@@ -105,9 +105,11 @@ réparties dans les boîtes). Rien n'est envoyé ni gardé.
 1. corrigez d'abord les problèmes signalés (moins de 5 cartes, face vide, image sans texte alternatif, carte à saisir
    sans réponse acceptée, carte à choix sans assez de réponses différentes) ; chaque problème mène à sa carte ;
 2. **Publier** : Pégase demande confirmation, puis le paquet reçoit un **code** (`ext-…`) ;
-3. **Page des QR codes à imprimer** : à afficher ou à distribuer ; un élève scanne le QR code avec PégaseLab, ou
+3. **Télécharger dans PégaseLab** (Pégase 1.65.0) : le QR code affiché sous les boutons télécharge le paquet dans
+   l'application PégaseLab ; il se télécharge aussi en image SVG ;
+4. **Page des QR codes à imprimer** : à afficher ou à distribuer ; un élève scanne le QR code avec PégaseLab, ou
    saisit le code dans le lecteur ;
-4. après une modification, **Publier la nouvelle version** : le code et les QR codes ne changent pas.
+5. après une modification, **Publier la nouvelle version** : le code et les QR codes ne changent pas.
 
 Vous pouvez aussi proposer le paquet au **catalogue public** (avec sa fiche : description, catégories, niveaux,
 licence), l'**intégrer** dans un site SPIP, WordPress ou Moodle ou un ENT, et le **retirer** (Dépublier : plus de

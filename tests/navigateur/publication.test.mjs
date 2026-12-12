@@ -67,6 +67,14 @@ test('publier : code, joueur, QR codes ; nouvelle version après une modificatio
   await cadre.locator('.code-editeur', { hasText: 'Code du parcours : ext-essai123' }).waitFor();
   await cadre.locator('.statut-publication', { hasText: 'Publié · code ext-essai123' }).waitFor();
   assert.equal((await cadre.locator('#publier').innerText()).trim(), 'Publier la nouvelle version');
+  // QR code « Télécharger dans PégaseLab » (Pégase 1.65.0), image chargée et téléchargeable
+  const qr = cadre.getByRole('img', { name: 'QR code de téléchargement du paquet ext-essai123 dans PégaseLab' });
+  await qr.waitFor();
+  assert.ok(await qr.evaluate((img) => img.complete && img.naturalWidth > 0), 'image du QR code chargée');
+  assert.equal(
+    await cadre.getByRole('link', { name: 'Télécharger l’image (SVG)' }).getAttribute('href'),
+    'http://pegase.test/lecteur/api/qrcode/ext-essai123?telecharger=1',
+  );
   await cadre.getByRole('button', { name: 'Ouvrir le joueur' }).click();
   await cadre.getByRole('button', { name: 'Page des QR codes à imprimer' }).click();
   await onglet.waitForTimeout(100);
@@ -99,6 +107,7 @@ test('publier : code, joueur, QR codes ; nouvelle version après une modificatio
   await cadre.getByText('Paquet dépublié', { exact: false }).waitFor();
   await cadre.locator('.statut-publication', { hasText: 'Retiré · code ext-essai123' }).waitFor();
   assert.equal((await cadre.locator('#publier').innerText()).trim(), 'Publier de nouveau');
+  assert.equal(await cadre.locator('.qr-telechargement').count(), 0, 'QR code de téléchargement retiré');
   await cadre.getByRole('button', { name: 'Désinstaller des appareils' }).click();
   await cadre.getByText('Paquet désinstallé', { exact: false }).waitFor();
   await cadre.locator('#publier').click();

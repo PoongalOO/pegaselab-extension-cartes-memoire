@@ -666,6 +666,28 @@ button:disabled {
   font-size: 20px;
   letter-spacing: 0.04em;
 }
+.qr-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  margin: 16px 0;
+}
+.qr-codes figure {
+  margin: 0;
+}
+.qr-codes img {
+  display: block;
+  width: 190px;
+  height: auto;
+}
+.qr-codes > div {
+  flex: 1;
+  min-width: 240px;
+}
+.qr-codes h3 {
+  margin: 0 0 6px;
+}
 .retrait {
   margin-top: 18px;
 }

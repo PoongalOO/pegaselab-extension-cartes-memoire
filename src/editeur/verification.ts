@@ -100,6 +100,7 @@ export function vuePublier(atelier: Atelier, nav: NavigationPublication): HTMLEl
     if (atelier.projet.publication?.codes_qr) p.ouvrirLien(atelier.projet.publication.codes_qr);
   });
   const resultats = bouton('Résultats des élèves', () => nav.resultats());
+  const zoneQr = el('div', { class: 'zone-qr' });
   const depublier = bouton(
     'Dépublier',
     () =>
@@ -142,6 +143,7 @@ export function vuePublier(atelier: Atelier, nav: NavigationPublication): HTMLEl
     depublier.hidden = !enLigne;
     desinstaller.hidden = !pub || pub.retrait === 'desinstalle';
     resultats.hidden = !pub;
+    remplacer(zoneQr, enLigne && pub?.qr_telechargement ? qrTelechargement(pub.code, pub.qr_telechargement) : null);
     retrait.hidden = !pub || pub.retrait === 'desinstalle';
     remplacer(
       details,
@@ -203,6 +205,7 @@ export function vuePublier(atelier: Atelier, nav: NavigationPublication): HTMLEl
     etatPublie,
     details,
     el('div', { class: 'actions' }, publier, ouvrirJoueur, imprimer, resultats),
+    zoneQr,
     nombreBloquants > 0
       ? el('p', {
           id: 'publication-impossible',
@@ -225,3 +228,42 @@ export function vuePublier(atelier: Atelier, nav: NavigationPublication): HTMLEl
 /** Nombre de problèmes bloquants, montré dans le menu */
 export const bloquants = (atelier: Atelier): number =>
   verifier(atelier.paquet).filter((x) => x.gravite === 'bloquant').length;
+
+/**
+ * Paquet publié : QR code « Télécharger dans PégaseLab » (Pégase 1.65.0, qr_telechargement), à afficher en classe ;
+ * image servie par Pégase, téléchargeable en SVG
+ */
+function qrTelechargement(code: string, adresse: string): HTMLElement {
+  return el(
+    'div',
+    { class: 'qr-codes' },
+    el(
+      'figure',
+      { class: 'qr-telechargement' },
+      el('img', {
+        src: adresse,
+        alt: `QR code de téléchargement du paquet ${code} dans PégaseLab`,
+        width: '190',
+        height: '221',
+      }),
+    ),
+    el(
+      'div',
+      {},
+      el('h3', { texte: 'Télécharger dans PégaseLab' }),
+      el('p', {
+        texte:
+          'Ce QR code, à afficher en classe ou à distribuer, télécharge le paquet dans l’application PégaseLab (bouton +, « Scanner un QR code ») : les élèves le révisent ensuite même sans réseau. Scanné par l’appareil photo d’un téléphone sans PégaseLab, il ouvre le paquet dans le lecteur web. La page des QR codes à imprimer le reprend.',
+      }),
+      el(
+        'p',
+        {},
+        el('a', {
+          href: `${adresse}?telecharger=1`,
+          download: `pegaselab-${code}.svg`,
+          texte: 'Télécharger l’image (SVG)',
+        }),
+      ),
+    ),
+  );
+}
