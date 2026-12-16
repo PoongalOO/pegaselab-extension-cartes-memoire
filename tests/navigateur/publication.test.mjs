@@ -155,15 +155,52 @@ const RESULTATS = [
 ];
 const PUBLICATION = { code: 'ext-essai123', version: 1, publie: '2026-12-08T08:00:00Z' };
 
-test('résultats : chiffres, cartes qui résistent, boîtes, défis, séances ; retour à l’éditeur', async () => {
+const FREQUENTATION = {
+  telechargements: 4,
+  lancements: 1250,
+  integrations: 3,
+  mois: [
+    { mois: '2026-10', telechargements: 1, lancements: 50, integrations: 0 },
+    { mois: '2026-11', telechargements: 0, lancements: 0, integrations: 0 },
+    { mois: '2026-12', telechargements: 3, lancements: 1200, integrations: 3 },
+  ],
+};
+
+test('résultats : fréquentation par mois, chiffres, cartes qui résistent, boîtes, défis, séances ; retour à l’éditeur', async () => {
   const { onglet, cadre, erreurs, core } = await ouvrir(navigateur, {
     projets: [projet(exemple, PUBLICATION)],
     page: 'resultats',
     parametre: 'a1',
     resultatsAuteur: RESULTATS,
+    frequentation: FREQUENTATION,
   });
   await cadre.locator('h1', { hasText: 'Résultats : Capitales' }).waitFor();
-  assert.deepEqual(await cadre.locator('.chiffre dd').allInnerTexts(), ['4', '2', '1 min 30 s', '2 / 1 / 1']);
+  assert.deepEqual(
+    (await cadre.locator('.chiffre').allTextContents()).map((t) => t.replace(/\s/g, ' ')),
+    [
+      'Téléchargements dans PégaseLab4',
+      'Lancements1 250',
+      'Parties depuis d’autres sites3',
+      'Séances4',
+      'Élèves (pseudos)2',
+      'Durée médiane1 min 30 s',
+      'Réviser / Découvrir / Défi2 / 1 / 1',
+    ],
+  );
+  assert.deepEqual(
+    (await cadre.getByRole('region', { name: 'Fréquentation par mois' }).locator('tbody tr').allTextContents()).map(
+      (t) => t.replace(/\s/g, ' '),
+    ),
+    ['décembre 202631 2003', 'novembre 2026000', 'octobre 20261500'],
+  );
+  assert.deepEqual(await cadre.locator('h2').allInnerTexts(), [
+    'Fréquentation',
+    'Résultats des élèves',
+    'Les cartes qui résistent',
+    'Les boîtes des élèves',
+    'Défis',
+    'Séances',
+  ]);
   await cadre.getByText('1 séance(s) sans pseudo.').waitFor();
   assert.deepEqual(
     await cadre
@@ -192,7 +229,7 @@ test('résultats : chiffres, cartes qui résistent, boîtes, défis, séances ; 
   await onglet.close();
 });
 
-test('résultats : paquet non publié, aucune séance, permission refusée', async () => {
+test('résultats : paquet non publié, aucune séance, permission refusée, Pégase ancien', async () => {
   const nonPublie = await ouvrir(navigateur, { projets: [projet()], page: 'resultats', parametre: 'a1' });
   await nonPublie.cadre.getByText('Ce paquet n’est pas encore publié', { exact: false }).waitFor();
   await nonPublie.onglet.close();
@@ -203,6 +240,8 @@ test('résultats : paquet non publié, aucune séance, permission refusée', asy
     parametre: 'a1',
   });
   await vide.cadre.getByText('Aucune séance pour l’instant.', { exact: false }).waitFor();
+  // jamais téléchargé ni lancé
+  await vide.cadre.getByText('Personne n’a encore téléchargé ni lancé ce paquet.').waitFor();
   await sansViolation(vide.onglet);
   await vide.onglet.close();
 
@@ -211,7 +250,26 @@ test('résultats : paquet non publié, aucune séance, permission refusée', asy
     page: 'resultats',
     parametre: 'a1',
     permissionResultats: false,
+    frequentation: FREQUENTATION,
   });
   await refuse.cadre.getByText("La lecture des résultats n'est pas autorisée", { exact: false }).waitFor();
+  // la fréquentation reste affichée sans la permission resultats:lire
+  await refuse.cadre.getByRole('region', { name: 'Fréquentation par mois' }).waitFor();
+  await sansViolation(refuse.onglet);
   await refuse.onglet.close();
+
+  // Pégase plus ancien que 1.71.0 : fréquentation expliquée, résultats affichés
+  const ancien = await ouvrir(navigateur, {
+    projets: [projet(exemple, PUBLICATION)],
+    page: 'resultats',
+    parametre: 'a1',
+    resultatsAuteur: RESULTATS,
+    frequentation: null,
+  });
+  await ancien.cadre
+    .getByText('Les téléchargements et les lancements s’affichent avec Pégase 1.71.0 ou plus récent.')
+    .waitFor();
+  await ancien.cadre.getByRole('region', { name: 'Séances des élèves' }).waitFor();
+  assert.deepEqual(ancien.erreurs, []);
+  await ancien.onglet.close();
 });

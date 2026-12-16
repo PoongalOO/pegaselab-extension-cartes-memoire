@@ -117,6 +117,9 @@ téléchargement ; Désinstaller des appareils : en plus, effacé du lecteur et 
 
 ## 8. Suivre les révisions
 
+En tête de la page Résultats, la **fréquentation** du paquet publié : combien de fois il a été téléchargé dans
+PégaseLab, lancé, et utilisé depuis d'autres sites qui l'intègrent, au total puis mois par mois (avec Pégase 1.71.0).
+
 **Résultats des élèves** (dans Vérifier et publier) montre les séances, les élèves, la durée médiane, les défis, et
 surtout **les cartes qui résistent** : celles que les élèves ne savent pas du premier coup. C'est le bon point de départ
 pour reprendre une notion en classe. Aucun classement n'est montré aux élèves.

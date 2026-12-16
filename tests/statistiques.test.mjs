@@ -100,3 +100,10 @@ test('durées lisibles', () => {
   assert.equal(s.dureeLisible(42), '42 s');
   assert.equal(s.dureeLisible(125), '2 min 05 s');
 });
+
+test('mois lisibles', () => {
+  assert.equal(s.moisLisible('2026-12'), 'décembre 2026');
+  assert.equal(s.moisLisible('2027-02'), 'février 2027');
+  assert.equal(s.moisLisible('2026-13'), '2026-13');
+  assert.equal(s.moisLisible('bientôt'), 'bientôt');
+});

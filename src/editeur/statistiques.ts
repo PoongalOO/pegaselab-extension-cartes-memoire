@@ -176,3 +176,25 @@ export function dureeLisible(secondes: number | null): string {
     ? `${minutes} min ${String(Math.round(secondes % 60)).padStart(2, '0')} s`
     : `${Math.round(secondes)} s`;
 }
+
+const MOIS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+/** Mois lisible : « 2026-12 » donne « décembre 2026 » ; texte reçu tel quel s'il n'est pas au format AAAA-MM */
+export function moisLisible(mois: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(mois);
+  const rang = m ? Number(m[2]) - 1 : -1;
+  return m && rang >= 0 && rang < 12 ? `${MOIS[rang]} ${m[1]}` : mois;
+}

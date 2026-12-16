@@ -30,11 +30,15 @@ le moteur dans [docs/moteur.md](docs/moteur.md), l'éditeur dans [docs/editeur.m
 - **Joueur** (élèves, sans compte, sur téléphone, même sans réseau) : Réviser (boîtes de Leitner, cartes ratées qui
   reviennent dans la séance), Découvrir, Défi ; au clavier (Espace, touches 1, 2, 3) ; bilan avec les boîtes et les
   cartes à revoir ; progression gardée sur l'appareil, par pseudo.
-- **Résultats** pour l'auteur : séances, élèves, cartes qui résistent, boîtes des élèves, défis ; sans classement.
+- **Résultats** pour l'auteur : fréquentation du paquet publié (téléchargements, lancements, parties depuis d'autres
+  sites, par mois), séances, élèves, cartes qui résistent, boîtes des élèves, défis ; sans classement.
 
 ## État
 
-Version 1.3.0 (QR code « Télécharger dans PégaseLab » dans « Vérifier et publier », avec Pégase 1.65.0) ; la 1.2.1 a
+Version 1.4.0 (**fréquentation** en tête de la page Résultats, avec Pégase 1.71.0 et le SDK 0.18.0 : téléchargements
+dans PégaseLab, lancements et parties depuis d'autres sites, au total et par mois ; affichée aussi sans la permission
+« résultats » ; Pégase plus ancien : la page l'explique et montre les résultats) ; la 1.3.0 a apporté le QR code
+« Télécharger dans PégaseLab » dans « Vérifier et publier », avec Pégase 1.65.0 ; la 1.2.1 a
 expliqué le bloc Intégration web avant la publication ou après un retrait, au lieu de le cacher ; la 1.2.0
 a apporté la barre d'actions de Pégase 1.61.0 (Accueil et Progression, carte en cours et temps du défi) ; la
 1.1.1 invite à mettre à jour une application PégaseLab antérieure à la 2.24.0, et la 1.1.0 a présenté « Mes paquets »
@@ -60,7 +64,7 @@ web réseau coupé, progression retrouvée deux jours plus tard, PégaseLab s'il
 
 - Pégase 1.60.0 ou plus récent : la progression des élèves est gardée sur leur appareil par l'hôte du joueur
   (`joueur.etat`, SDK 0.12.0). Avec Pégase 1.65.0, « Vérifier et publier » affiche aussi le QR code « Télécharger dans
-  PégaseLab ».
+  PégaseLab » ; avec Pégase 1.71.0, la page Résultats affiche la fréquentation du paquet publié.
 - Permissions : projets, `fichiers:deposer`, `fichiers:medias`, `parcours:publier`, `stockage:prive` ;
   `ia:completer` et `resultats:lire` facultatives.
 
@@ -71,7 +75,7 @@ web réseau coupé, progression retrouvée deux jours plus tard, PégaseLab s'il
 | `projets:lire`, `projets:creer`, `projets:modifier`, `projets:supprimer` | lister, créer (dont copie, démonstration, import), enregistrer et supprimer les paquets de l'auteur |
 | `fichiers:deposer` | images des cartes |
 | `fichiers:medias` | sons des cartes |
-| `parcours:publier` | publier le paquet (code, QR codes), le proposer au catalogue public, l'intégrer dans d'autres sites, le retirer |
+| `parcours:publier` | publier le paquet (code, QR codes), le proposer au catalogue public, l'intégrer dans d'autres sites, le retirer ; fréquentation de la page Résultats |
 | `stockage:prive` | préférences de l'éditeur de chaque personne |
 | `ia:completer` (facultative) | proposer des cartes à partir d'un texte de cours avec l'IA réglée dans Mon compte |
 | `resultats:lire` (facultative) | page Résultats de l'auteur |

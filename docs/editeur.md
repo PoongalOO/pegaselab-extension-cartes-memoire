@@ -29,5 +29,11 @@ séances et pas sues du premier coup au moins une fois, de la plus ratée à la 
 (dernière séance de révision de chaque pseudo, additionnées) ; défis (score médian) ; tableau des séances par date.
 Aucun classement entre élèves. Sans la permission facultative `resultats:lire`, la page l'explique.
 
+En tête de la page, la **fréquentation** du paquet publié (`projets.statistiques`, Pégase 1.71.0, SDK 0.18.0,
+permission `parcours:publier`) : téléchargements dans PégaseLab, lancements (lecteur de Pégase, PégaseLab) et parties
+lancées depuis d'autres sites, au total puis dans un tableau par mois, du plus récent au plus ancien. Elle est lue à
+part des résultats : elle s'affiche sans la permission `resultats:lire`. Avec un Pégase plus ancien (méthode
+inconnue, erreur `invalide`), la page l'explique et montre les résultats.
+
 Limite connue : le Core garde une ligne de résultat par session de jeu (une ouverture du joueur) et la met à jour ;
 quand un élève enchaîne plusieurs séances sans fermer le joueur, seule la dernière est gardée.
