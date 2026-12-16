@@ -40,6 +40,8 @@ function hote() {
     publicationAcceptee: true,
     permissionResultats: true,
     resultatsAuteur: [],
+    // fréquentation du parcours publié (Pégase 1.71.0) ; null : méthode inconnue d'un Pégase plus ancien
+    frequentation: { telechargements: 0, lancements: 0, integrations: 0, mois: [] },
     // IA de Mon compte : { disponible, fournisseur }, ou « refuse » (permission ia:completer non accordée)
     ia: { disponible: false, fournisseur: null },
     reponseIA: null,
@@ -210,6 +212,7 @@ function hote() {
         { site: null, parties: 1, dernierePartie: maintenant() },
       ],
     }),
+    'projets.statistiques': () => etat.frequentation ?? erreur('invalide', 'Méthode inconnue.'),
     'projets.depublier': ({ id }) => {
       const projet = projets.get(id);
       if (!projet?.publication) return erreur('introuvable', 'Parcours introuvable.');
@@ -336,6 +339,7 @@ export async function ouvrir(
     horloge = null,
     resultatsAuteur = [],
     permissionResultats = true,
+    frequentation = { telechargements: 0, lancements: 0, integrations: 0, mois: [] },
     ia = { disponible: false, fournisseur: null },
     reponseIA = null,
     erreurIA = null,
@@ -390,6 +394,7 @@ export async function ouvrir(
     horsLigne,
     resultatsAuteur,
     permissionResultats,
+    frequentation,
     ia,
     reponseIA,
     erreurIA,

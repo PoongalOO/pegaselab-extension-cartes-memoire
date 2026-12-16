@@ -1,13 +1,16 @@
-import { ErreurPegase, type Projet } from '@pegase/extension-sdk';
+import { ErreurPegase, type Projet, type StatistiquesParcours } from '@pegase/extension-sdk';
 import { bouton, el, focaliser } from '../commun/dom.js';
 import { demarrer, expliquer, p, principal } from '../commun/pegase.js';
-import { dureeLisible, statistiques, type Statistiques } from '../editeur/statistiques.js';
+import { dureeLisible, moisLisible, statistiques, type Statistiques } from '../editeur/statistiques.js';
 import { normaliser, type Paquet } from '../format/index.js';
 
 /**
  * Résultats d'un paquet (paramètre : identifiant du projet) : séances, élèves, durée médiane, cartes qui résistent (la
  * plus utile pour reprendre une notion en classe), boîtes des élèves, défis, tableau des séances rangées par date.
  * Aucun classement entre élèves. La permission resultats:lire est facultative : sans elle, la page l'explique.
+ * En tête, la fréquentation du paquet publié (Pégase 1.71.0, projets.statistiques) : téléchargements dans PégaseLab,
+ * lancements et parties lancées depuis d'autres sites, au total et par mois ; lue à part, elle s'affiche aussi sans
+ * la permission resultats:lire.
  */
 const contexte = await demarrer();
 const zone = principal();
@@ -20,6 +23,7 @@ const titre = el('h1', { tabindex: '-1', texte: 'Résultats' });
 
 const MODES = { reviser: 'Réviser', decouvrir: 'Découvrir', defi: 'Défi', inconnu: '—' } as const;
 const pourcent = (n: number): string => `${Math.round(n * 100)} %`;
+const nombre = (n: number): string => n.toLocaleString('fr-FR');
 const quand = (iso: string): string =>
   new Date(iso).toLocaleString('fr-FR', {
     day: '2-digit',
@@ -53,19 +57,66 @@ function tableau(legende: string, entetes: string[], lignes: string[][]): HTMLEl
   );
 }
 
+const chiffre = (valeur: string, libelle: string): HTMLElement =>
+  el('div', { class: 'chiffre' }, el('dt', { texte: libelle }), el('dd', { texte: valeur }));
+
+function frequentation(f: StatistiquesParcours): HTMLElement[] {
+  const titreSection = el('h2', { texte: 'Fréquentation' });
+  if (f.mois.length === 0) {
+    return [titreSection, el('p', { class: 'vide', texte: 'Personne n’a encore téléchargé ni lancé ce paquet.' })];
+  }
+  return [
+    titreSection,
+    el(
+      'dl',
+      { class: 'chiffres-resultats' },
+      chiffre(nombre(f.telechargements), 'Téléchargements dans PégaseLab'),
+      chiffre(nombre(f.lancements), 'Lancements'),
+      chiffre(nombre(f.integrations), 'Parties depuis d’autres sites'),
+    ),
+    el('p', {
+      class: 'aide discret',
+      texte:
+        'Un lancement est compté à chaque ouverture du paquet dans le lecteur de Pégase ou dans PégaseLab ; les parties depuis d’autres sites sont celles des sites qui l’intègrent (SPIP, WordPress, Moodle).',
+    }),
+    tableau(
+      'Fréquentation par mois',
+      ['Mois', 'Téléchargements', 'Lancements', 'Depuis d’autres sites'],
+      [...f.mois]
+        .reverse()
+        .map((m) => [moisLisible(m.mois), nombre(m.telechargements), nombre(m.lancements), nombre(m.integrations)]),
+    ),
+  ];
+}
+
+/** Fréquentation illisible : Pégase trop ancien (méthode inconnue), sinon l'erreur expliquée */
+function sansFrequentation(erreur: unknown): HTMLElement[] {
+  return [
+    el('h2', { texte: 'Fréquentation' }),
+    el('p', {
+      class: 'discret',
+      texte:
+        erreur instanceof ErreurPegase && erreur.code === 'invalide'
+          ? 'Les téléchargements et les lancements s’affichent avec Pégase 1.71.0 ou plus récent.'
+          : expliquer(erreur),
+    }),
+  ];
+}
+
 function afficher(s: Statistiques): HTMLElement[] {
+  const titreSection = el('h2', { texte: 'Résultats des élèves' });
   if (s.seances === 0) {
     return [
+      titreSection,
       el('p', {
         class: 'vide',
         texte: 'Aucune séance pour l’instant. Les résultats arrivent dès qu’un élève termine une séance.',
       }),
     ];
   }
-  const chiffre = (valeur: string, libelle: string): HTMLElement =>
-    el('div', { class: 'chiffre' }, el('dt', { texte: libelle }), el('dd', { texte: valeur }));
   const noms = ['Nouvelles', 'Boîte 1', 'Boîte 2', 'Boîte 3', 'Boîte 4', 'Boîte 5'];
   return [
+    titreSection,
     el(
       'dl',
       { class: 'chiffres-resultats' },
@@ -131,6 +182,16 @@ function afficher(s: Statistiques): HTMLElement[] {
   ];
 }
 
+function alerteResultats(erreur: unknown): HTMLElement {
+  return el('p', {
+    class: 'alerte',
+    texte:
+      erreur instanceof ErreurPegase && erreur.code === 'permission_refusee'
+        ? "La lecture des résultats n'est pas autorisée pour cette extension : demandez à l'administrateur de Pégase d'accorder la permission « résultats »."
+        : expliquer(erreur),
+  });
+}
+
 let contenu: HTMLElement[];
 try {
   const projet: Projet<Paquet> = await p.projets.lire<Paquet>(idProjet);
@@ -145,18 +206,22 @@ try {
       }),
     ];
   } else {
-    contenu = afficher(statistiques(normaliser(projet.contenu), await p.resultats.lister(projet.id)));
+    // lues ensemble, affichées chacune même si l'autre échoue
+    const [lueFrequentation, lusResultats] = await Promise.allSettled([
+      p.projets.statistiques(projet.id),
+      p.resultats.lister(projet.id),
+    ]);
+    contenu = [
+      ...(lueFrequentation.status === 'fulfilled'
+        ? frequentation(lueFrequentation.value)
+        : sansFrequentation(lueFrequentation.reason)),
+      ...(lusResultats.status === 'fulfilled'
+        ? afficher(statistiques(normaliser(projet.contenu), lusResultats.value))
+        : [el('h2', { texte: 'Résultats des élèves' }), alerteResultats(lusResultats.reason)]),
+    ];
   }
 } catch (erreur) {
-  contenu = [
-    el('p', {
-      class: 'alerte',
-      texte:
-        erreur instanceof ErreurPegase && erreur.code === 'permission_refusee'
-          ? "La lecture des résultats n'est pas autorisée pour cette extension : demandez à l'administrateur de Pégase d'accorder la permission « résultats »."
-          : expliquer(erreur),
-    }),
-  ];
+  contenu = [alerteResultats(erreur)];
 }
 zone.replaceChildren(
   el('div', { class: 'page' }, retour, el('p', { class: 'surtitre', texte: 'Cartes mémoire' }), titre, ...contenu),
